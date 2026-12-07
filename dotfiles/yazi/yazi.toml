@@ -61,68 +61,62 @@ office = [
 gimp = [
     { run = 'gimp %s', desc = "Edit in GIMP", orphan = true },
 ]
+loupe = [
+    { run = 'loupe %s', desc = "View in Loupe", orphan = true },
+]
+firefox = [
+    { run = 'firefox %s', desc = "Open in Firefox", orphan = true },
+]
+antigravity = [
+    { run = 'antigravity %s', desc = "Open in Antigravity", orphan = true },
+]
+choose = [
+    { run = 'python3 "$HOME/.config/yazi/plugins/open-with.yazi/open_with.py" %s', desc = "Choose any installed app...", block = true },
+]
 
 # =========================================================
 # 🎯 Open Rules (First = Enter key, All = Shift+O menu)
 # =========================================================
 [open]
 prepend_rules = [
-    # Directories: Enter enters folder; Shift+O lets you open in Neovim or Thunar
-    { url = "*/", use = [ "edit", "thunar", "open" ] },
+    # Directories: Enter enters folder; Shift+O lets you open in Neovim, Antigravity, Thunar, or choose an app
+    { url = "*/", use = [ "edit", "antigravity", "thunar", "open", "choose" ] },
 
-    # Media (Video / Audio): Enter plays in MPV; Shift+O gives system default or Thunar
-    { mime = "video/*", use = [ "play", "open", "thunar" ] },
-    { mime = "audio/*", use = [ "play", "open", "thunar" ] },
-    { url = "*.{mp4,mkv,avi,mov,flv,webm,mp3,wav,flac,opus,ogg,m4a}", use = [ "play", "open", "thunar" ] },
+    # Media (Video / Audio): Enter plays in MPV; Shift+O gives system default, Thunar, or choose app
+    { mime = "video/*", use = [ "play", "open", "thunar", "choose" ] },
+    { mime = "audio/*", use = [ "play", "open", "thunar", "choose" ] },
+    { url = "*.{mp4,mkv,avi,mov,flv,webm,mp3,wav,flac,opus,ogg,m4a}", use = [ "play", "open", "thunar", "choose" ] },
 
-    # Vector Graphics (.svg): Enter previews in imv; Shift+O offers Inkscape, Neovim (XML source), or Thunar
-    { mime = "image/svg+xml", use = [ "view", "vector", "edit", "thunar", "open" ] },
-    { url = "*.svg", use = [ "view", "vector", "edit", "thunar", "open" ] },
-    { url = "*.SVG", use = [ "view", "vector", "edit", "thunar", "open" ] },
+    # Vector Graphics (.svg): Enter previews in imv; Shift+O offers Inkscape, GIMP, Firefox, Neovim, or choose app
+    { mime = "image/svg+xml", use = [ "view", "vector", "gimp", "firefox", "edit", "thunar", "open", "choose" ] },
+    { url = "*.{svg,SVG}", use = [ "view", "vector", "gimp", "firefox", "edit", "thunar", "open", "choose" ] },
 
-    # Adobe Illustrator (.ai): Enter opens in Inkscape; Shift+O offers Evince, Krita, or Thunar
-    { mime = "application/illustrator", use = [ "vector", "pdf", "krita", "open" ] },
-    { mime = "application/vnd.adobe.illustrator", use = [ "vector", "pdf", "krita", "open" ] },
-    { url = "*.ai", use = [ "vector", "pdf", "krita", "open" ] },
-    { url = "*.AI", use = [ "vector", "pdf", "krita", "open" ] },
+    # Adobe Illustrator (.ai): Enter opens in Inkscape; Shift+O offers Evince, Krita, GIMP, or choose app
+    { mime = "application/{illustrator,vnd.adobe.illustrator}", use = [ "vector", "pdf", "krita", "gimp", "open", "choose" ] },
+    { url = "*.{ai,AI}", use = [ "vector", "pdf", "krita", "gimp", "open", "choose" ] },
 
-    # Raster Images: Enter views in imv; Shift+O offers GIMP, System default, or Thunar
-    { mime = "image/*", use = [ "view", "gimp", "open", "thunar" ] },
-    { url = "*.{png,jpg,jpeg,webp,gif,bmp,avif}", use = [ "view", "gimp", "open", "thunar" ] },
+    # Raster Images: Enter views in imv; Shift+O offers Loupe, GIMP, Krita, Inkscape, Firefox, or choose app
+    { mime = "image/*", use = [ "view", "loupe", "gimp", "krita", "vector", "firefox", "open", "thunar", "choose" ] },
+    { url = "*.{png,jpg,jpeg,webp,gif,bmp,avif}", use = [ "view", "loupe", "gimp", "krita", "vector", "firefox", "open", "thunar", "choose" ] },
 
-    # Documents & PDFs: Enter opens in Evince; Shift+O offers Thunar
-    { mime = "application/pdf", use = [ "pdf", "open", "thunar" ] },
-    { url = "*.pdf", use = [ "pdf", "open", "thunar" ] },
-    { url = "*.PDF", use = [ "pdf", "open", "thunar" ] },
+    # Documents & PDFs: Enter opens in Evince; Shift+O offers Firefox, Inkscape, GIMP, LibreOffice, or choose app
+    { mime = "application/pdf", use = [ "pdf", "firefox", "vector", "gimp", "office", "open", "thunar", "choose" ] },
+    { url = "*.{pdf,PDF}", use = [ "pdf", "firefox", "vector", "gimp", "office", "open", "thunar", "choose" ] },
 
-    # Office Documents: Enter opens in LibreOffice; Shift+O offers System Default or Thunar
-    { mime = "application/vnd.openxmlformats-officedocument.*", use = [ "office", "open", "thunar" ] },
-    { mime = "application/vnd.oasis.opendocument.*", use = [ "office", "open", "thunar" ] },
-    { mime = "application/msword", use = [ "office", "open", "thunar" ] },
-    { mime = "application/vnd.ms-*", use = [ "office", "open", "thunar" ] },
-    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf}", use = [ "office", "open", "thunar" ] },
-    { url = "*.{DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", use = [ "office", "open", "thunar" ] },
+    # Office Documents: Enter opens in LibreOffice; Shift+O offers System Default, Thunar, or choose app
+    { mime = "application/{vnd.openxmlformats-officedocument.*,vnd.oasis.opendocument.*,msword,vnd.ms-*,rtf}", use = [ "office", "open", "thunar", "choose" ] },
+    { mime = "text/rtf", use = [ "office", "open", "thunar", "choose" ] },
+    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", use = [ "office", "open", "thunar", "choose" ] },
 
-    # Code, configs, scripts: Enter opens in Neovim; Shift+O offers Neovim, System Default, or Thunar
-    { mime = "text/*", use = [ "edit", "open", "thunar" ] },
-    { url = "*.json", use = [ "edit", "open", "thunar" ] },
-    { url = "*.toml", use = [ "edit", "open", "thunar" ] },
-    { url = "*.yaml", use = [ "edit", "open", "thunar" ] },
-    { url = "*.yml",  use = [ "edit", "open", "thunar" ] },
-    { url = "*.conf", use = [ "edit", "open", "thunar" ] },
-    { url = "*.cfg",  use = [ "edit", "open", "thunar" ] },
-    { url = "*.ini",  use = [ "edit", "open", "thunar" ] },
-    { url = "*.sh",   use = [ "edit", "open", "thunar" ] },
-    { url = "*.rs",   use = [ "edit", "open", "thunar" ] },
-    { url = "*.py",   use = [ "edit", "open", "thunar" ] },
-    { mime = "application/json", use = [ "edit", "open", "thunar" ] },
-    { mime = "application/x-yaml", use = [ "edit", "open", "thunar" ] },
-    { mime = "application/toml", use = [ "edit", "open", "thunar" ] },
-    { mime = "*/javascript", use = [ "edit", "open", "thunar" ] },
-    { mime = "*/x-shellscript", use = [ "edit", "open", "thunar" ] },
+    # Code, configs, scripts: Enter opens in Neovim; Shift+O offers Antigravity, Firefox, Thunar, or choose app
+    { mime = "text/*", use = [ "edit", "antigravity", "firefox", "open", "thunar", "choose" ] },
+    { url = "*.{json,toml,yaml,yml,conf,cfg,ini,sh,rs,py,lua,md,html,css,js,ts}", use = [ "edit", "antigravity", "firefox", "open", "thunar", "choose" ] },
+    { mime = "application/{json,x-yaml,toml}", use = [ "edit", "antigravity", "open", "thunar", "choose" ] },
+    { mime = "*/javascript", use = [ "edit", "antigravity", "open", "thunar", "choose" ] },
+    { mime = "*/x-shellscript", use = [ "edit", "antigravity", "open", "thunar", "choose" ] },
 
-    # Universal fallback for unhandled / binary files: System Default first, Neovim second
-    { url = "*", use = [ "open", "edit", "thunar" ] },
+    # Universal fallback for unhandled / binary files: System Default, Neovim, Thunar, or choose any app
+    { url = "*", use = [ "open", "edit", "thunar", "choose" ] },
 ]
 
 [plugin]

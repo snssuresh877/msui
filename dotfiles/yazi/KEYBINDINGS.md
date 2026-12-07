@@ -11,6 +11,7 @@ These custom bindings are defined in [`keymap.toml`](file:///home/m/Projects/msu
 | Key | Action | Description |
 | :--- | :--- | :--- |
 | `<C-d>` / `<C-n>` | `plugin drag` | Drag & drop hovered/selected files into external GUI apps (`ripdrag`) |
+| `<C-o>` | `plugin open-with` | Fuzzy picker to open hovered/selected files with any installed desktop app |
 | `c m` | `plugin chmod` | Interactive chmod modal on selected files |
 | `c z` | `shell --block 'zip ...'` | Compress selected file(s) into a `.zip` archive |
 | `c x` | `shell --block '7z x ...'` | Extract archive into a dedicated folder (`.zip`, `.tar.*`, `.7z`, `.rar`) |
@@ -104,7 +105,8 @@ Configured file opener associations from `yazi.toml`:
 | `e` | Open hovered file or directory in **Neovim** (*custom*) |
 | `E` | Open current directory in **Neovim** (*custom*) |
 | `o` | Open with system default application (`xdg-open`) |
-| `O` | Open with interactive opener menu (`open --interactive`): choose between Neovim, Thunar, MPV, Inkscape, Krita, Evince, etc. |
+| `O` / `<S-Enter>` | Open with interactive opener menu (`open --interactive`): choose from curated apps or `"Choose any installed app..."` |
+| `<C-o>` | Fuzzy "Open With..." picker (`plugin open-with`): choose any installed app (recommended MIME apps shown first) |
 
 ### Configured Opener Fallbacks:
 * **Video / Audio**: `mpv`

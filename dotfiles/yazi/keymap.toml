@@ -9,6 +9,9 @@ prepend_keymap = [
 	{ on = [ "<C-d>" ], run = "plugin drag", desc = "Drag and drop files (ripdrag)" },
 	{ on = [ "<C-n>" ], run = "plugin drag", desc = "Drag and drop files (ripdrag)" },
 
+	# Open hovered/selected files with any installed application (fzf picker)
+	{ on = [ "<C-o>" ], run = "plugin open-with", desc = "Open with any installed app..." },
+
 	# Interactive chmod on selected files
 	{ on = [ "c", "m" ], run = "plugin chmod", desc = "Chmod on selected files" },
 
