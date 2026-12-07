@@ -2,20 +2,20 @@
 height = 32
 layer = "top"
 anchor = "top"
-style = "classic"
+style = "docked"
 transparency = "solid"
 margin_top = 6
 margin_horizontal = 12
 corner_radius = 14.0
 border_width = 1.0
-time_format = "%a %b %d  %I:%M %p"
+time_format = "%H:%M"
 battery_refresh_seconds = 5
 sysinfo_refresh_seconds = 2
 show_brand = true
 show_workspaces = true
 workspace_count = 3
 show_active_window = true
-show_media = true
+show_media = false
 show_clock = true
 show_reminders_badge = false
 show_network = true
@@ -31,11 +31,11 @@ show_theme = false
 show_reminders_btn = false
 show_screenshot = false
 show_clipboard = false
-show_notifications = true
+show_notifications = false
 show_control_center = true
 show_settings = false
 show_terminal = false
-show_power = true
+show_power = false
 
 [launcher]
 width = 680
@@ -43,4 +43,32 @@ height = 420
 max_results = 8
 layer = "overlay"
 placeholder = "Search applications..."
-terminal = "kitty"
+terminal = "foot"
+
+[power]
+auto_adaptive = true
+heavy_workload_boost = true
+low_battery_notify = true
+
+[gui]
+background = "#121218"
+bg_opacity = 0.9399999976158142
+border_enabled = false
+border_color = "#e1b6ff"
+border_opacity = 0.44999998807907104
+border_width = 0.0
+corner_radius = 18.0
+subcard_opacity = 0.05000000074505806
+subcard_border_enabled = true
+font_family = "JetBrainsMono Nerd Font"
+animation_speed = "default"
+weather_unit = "celsius"
+
+[color]
+mode = "preset"
+scheme = "dark"
+active_preset = "midnight"
+accent_override = "#9333ea"
+
+[notification]
+timeout_seconds = 5

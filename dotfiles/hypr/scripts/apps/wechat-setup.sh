@@ -23,7 +23,12 @@ echo "📂 Creating secure share folder..."
 mkdir -p ~/WeChatShare
 
 echo "🔐 Applying Flatpak filesystem permission..."
-sudo flatpak override com.tencent.WeChat --filesystem=$HOME/WeChatShare
+sudo flatpak override com.tencent.WeChat \
+  --filesystem="$HOME/WeChatShare" \
+  --filesystem=xdg-download \
+  --filesystem=xdg-pictures \
+  --filesystem=xdg-documents \
+  --env=GTK_USE_PORTAL=1
 
 echo "⚙️ Fixing Hyprland environment..."
 

@@ -203,7 +203,7 @@ deploy_dotfiles() {
 
   if [[ "$deploy_all" == "true" ]]; then
     # Full suite of desktop applications
-    configs+=("fish" "foot" "kitty" "ghostty" "nvim" "btop" "htop" "Thunar" "yay" "aria2")
+    configs+=("yazi" "fish" "foot" "kitty" "ghostty" "nvim" "btop" "htop" "Thunar" "yay" "aria2")
   fi
 
   for cfg in "${configs[@]}"; do
