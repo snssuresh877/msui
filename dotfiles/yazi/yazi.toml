@@ -55,6 +55,9 @@ vector = [
 krita = [
     { run = 'krita %s', desc = "Edit in Krita", orphan = true },
 ]
+office = [
+    { run = 'libreoffice %s', desc = "Open in LibreOffice", orphan = true },
+]
 gimp = [
     { run = 'gimp %s', desc = "Edit in GIMP", orphan = true },
 ]
@@ -92,6 +95,14 @@ prepend_rules = [
     { url = "*.pdf", use = [ "pdf", "open", "thunar" ] },
     { url = "*.PDF", use = [ "pdf", "open", "thunar" ] },
 
+    # Office Documents: Enter opens in LibreOffice; Shift+O offers System Default or Thunar
+    { mime = "application/vnd.openxmlformats-officedocument.*", use = [ "office", "open", "thunar" ] },
+    { mime = "application/vnd.oasis.opendocument.*", use = [ "office", "open", "thunar" ] },
+    { mime = "application/msword", use = [ "office", "open", "thunar" ] },
+    { mime = "application/vnd.ms-*", use = [ "office", "open", "thunar" ] },
+    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf}", use = [ "office", "open", "thunar" ] },
+    { url = "*.{DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", use = [ "office", "open", "thunar" ] },
+
     # Code, configs, scripts: Enter opens in Neovim; Shift+O offers Neovim, System Default, or Thunar
     { mime = "text/*", use = [ "edit", "open", "thunar" ] },
     { url = "*.json", use = [ "edit", "open", "thunar" ] },
@@ -119,6 +130,21 @@ prepend_fetchers = [
     { url = "*", run = "git", group = "git" },
     { url = "*/", run = "git", group = "git" },
 ]
-preloaders = [
-  { mime = "image/*", run = "preview" },
+prepend_preloaders = [
+    # Office Documents (rendered to cached page images via LibreOffice + pdftoppm)
+    { mime = "application/{vnd.openxmlformats-officedocument.*,vnd.oasis.opendocument.*,msword,vnd.ms-*,rtf}", run = "office" },
+    { mime = "text/rtf", run = "office" },
+    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", run = "office" },
+    # Adobe Illustrator (.ai) PDF-compatible preview
+    { mime = "application/{illustrator,vnd.adobe.illustrator}", run = "pdf" },
+    { url = "*.{ai,AI}", run = "pdf" },
+]
+prepend_previewers = [
+    # Office Documents (rendered to cached page images via LibreOffice + pdftoppm)
+    { mime = "application/{vnd.openxmlformats-officedocument.*,vnd.oasis.opendocument.*,msword,vnd.ms-*,rtf}", run = "office" },
+    { mime = "text/rtf", run = "office" },
+    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", run = "office" },
+    # Adobe Illustrator (.ai) PDF-compatible preview
+    { mime = "application/{illustrator,vnd.adobe.illustrator}", run = "pdf" },
+    { url = "*.{ai,AI}", run = "pdf" },
 ]

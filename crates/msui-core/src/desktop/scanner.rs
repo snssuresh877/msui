@@ -79,7 +79,7 @@ impl DesktopApp {
             });
             if !has_window {
                 let _ = std::process::Command::new("pkill")
-                    .args(["-f", "/opt/Antigravity/antigravity|/usr/bin/antigravity"])
+                    .args(["-f", "/opt/[Aa]ntigravity/antigravity|/usr(/local)?/bin/antigravity"])
                     .output();
                 std::thread::sleep(std::time::Duration::from_millis(150));
             }
