@@ -11,25 +11,26 @@ If your new system has internet access:
 ### 1. Install Base Git & Clone msUI
 ```bash
 sudo pacman -S --needed base-devel git
-git clone git@github.com:snssuresh877/msui.git ~/Projects/msui
+git clone https://github.com/snssuresh877/msui.git ~/Projects/msui
 cd ~/Projects/msui
 ```
-*(If SSH keys are not yet configured on the new machine, you can clone via HTTPS:*
-`git clone https://github.com/snssuresh877/msui.git ~/Projects/msui`*)*
+*(If SSH keys are not yet configured on the new machine, HTTPS works out of the box.)*
 
 ### 2. Run the Turnkey Installer (Recommended: Symlink Mode)
-```bash
-./install.sh --symlink
-```
-
-Or include AUR essentials (`yay-bin`, `bibata-cursor-theme`, `localsend-bin`, AMD `vulkan-radeon`) and post-install setup (`fish`, Firefox, optional WeChat) in one command:
 ```bash
 ./install.sh --symlink --aur --post-install
 ```
 
-Verify everything is active after booting into Hyprland:
+*(Or without AUR/post-install helpers first: `./install.sh --symlink`, then verify anytime with `msui doctor`.)*
+
+If Fish isn't already your login shell, set it so TTY1 auto-launches `start-hyprland`:
 ```bash
-msui doctor
+chsh -s /usr/bin/fish
+```
+
+On an existing machine, to finish `.svg` preview and Yazi system file-picker portal setup:
+```bash
+yay -S --needed resvg xdg-desktop-portal-termfilechooser && systemctl --user restart xdg-desktop-portal
 ```
 
 The script will automatically:

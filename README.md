@@ -158,8 +158,8 @@ msui/
 - Udisks2 and `lsblk` integration: Mount, unmount, and safely power off / eject removable media.
 
 ### 8. Audio Mixer & Routing (`msui audio`)
-- PipeWire / PulseAudio output sink and input source manager.
-- Interactive volume percentage sliders, mute toggles, and default sink routing.
+- PipeWire / PulseAudio output sink, input source, and per-application stream mixer (`Apps` tab).
+- Interactive volume sliders, mute toggles, per-app stream routing, and default sink switching.
 
 ### 9. Wi-Fi & Network Manager (`msui wifi`)
 - High-speed Wi-Fi network scanner via NetworkManager D-Bus.
@@ -238,8 +238,12 @@ The unified `msui` binary can be run interactively or as a non-interactive CLI u
 | `msui drawer` | `[list]` / `[focus <addr>]` / `[close <addr>]` | Open App Drawer or manage active windows |
 | `msui reminder` | `[list]` / `[add <title> <mins>]` / `[delete <id>]` / `[clear]` | Manage countdown timers and reminders |
 | `msui storage` | `[list]` / `[mount <dev>]` / `[unmount <dev>]` / `[eject <dev>]` | Inspect and manage disk drives and USB media |
-| `msui audio` | `[sinks]` / `[sources]` / `[set-sink <name>]` / `[volume <0-100>]` / `[mute]` | Audio mixer and PipeWire device switcher |
+| `msui audio` | `[sinks]` / `[sources]` / `[streams]` / `[set-sink <name>]` / `[volume <0-100>]` / `[mute]` | Audio mixer, per-app streams & PipeWire device switcher |
 | `msui wifi` | `[list]` / `[rescan]` / `[connect <SSID> [pass]]` / `[disconnect]` | Wi-Fi network scanner and connection tool |
+| `msui vpn` | `[status]` / `[toggle]` / `[up <name>]` / `[down <name>]` | WireGuard & ProtonVPN tunnel manager and quick toggle |
+| `msui focus` | `[on\|off\|toggle\|status]` | Toggle Game / Focus Mode (Performance + DND + disable blur/anim) |
+| `msui weather` | `[status]` / `[refresh]` | Open Clock & 3-Day Open-Meteo weather forecast overlay |
+| `msui doctor` | — | Verify Wayland session, system services, dotfiles & binaries |
 | `msui bluetooth` | — | Open Bluetooth settings manager overlay |
 | `msui display` | `[list]` / `[scale <out> <val>]` / `[rotate <out> <deg>]` / `[nightlight <on\|off\|toggle\|temp>]` | Display resolution, scaling & Night Light controls |
 | `msui battery` | `[status]` / `[profile set <power-saver\|balanced\|performance>]` | Battery diagnostics & power profile switcher |
@@ -376,23 +380,40 @@ hl.layer_rule({
 
 ## Building & Installation
 
-### Option 1: Automated 1-Command Setup (Recommended)
+### Option 1: Minimal Arch Linux Install (Recommended)
 
-Run the included automated installer to configure dependencies, build the release binary, deploy dotfiles, set up keybindings, configure UFW firewall, and link wallpapers:
+On a fresh minimal Arch Linux install (with `git` and internet):
 
 ```bash
-git clone https://github.com/snssuresh877/msui.git
-cd msui
-./install.sh
+sudo pacman -S --needed base-devel git
+git clone https://github.com/snssuresh877/msui.git ~/Projects/msui
+cd ~/Projects/msui
+./install.sh --symlink --aur --post-install
 ```
 
-The script automatically:
-1. Installs minimal system packages via `pacman` (Hyprland, Wayland, PipeWire, BlueZ, NetworkManager, Nerd Fonts).
-2. Builds the optimized `msui` release binary and installs it to `~/.local/bin/msui`.
-3. Adds `~/.local/bin` to your `$PATH` across shells (`.bashrc`, `.bash_profile`, `config.fish`).
-4. Deploys full desktop configurations (`~/.config/hypr`, `~/.config/msui`, `~/.config/foot`, etc.).
-5. Generates application launcher desktop entries and syncs wallpapers.
-6. Starts `msui daemon` automatically on Hyprland login.
+*(Without AUR/post-install helpers: run `./install.sh --symlink`. Verify anytime with `msui doctor` or `./install.sh --check`.)*
+
+If Fish isn't already your login shell, set it so TTY1 auto-launches `start-hyprland`:
+
+```bash
+chsh -s /usr/bin/fish
+```
+
+And on an existing machine, to enable `.svg` previews and Yazi as the system Open/Save dialog:
+
+```bash
+yay -S --needed resvg xdg-desktop-portal-termfilechooser && systemctl --user restart xdg-desktop-portal
+```
+
+The installer automatically:
+1. Installs minimal Arch packages from `packages/pkglist-minimal.txt` (Hyprland, Wayland, PipeWire, BlueZ, NetworkManager, TLP, Yazi + LibreOffice/Poppler/Ghostscript/ImageMagick previews, Neovim, Fish, Nerd Fonts, Mesa/Vulkan).
+2. Builds the optimized `msui` release binary and installs it + CLI tools to `~/.local/bin/`.
+3. Adds `~/.local/bin` to your `$PATH` across shells (`.bashrc`, `.bash_profile`, `.profile`, `config.fish`).
+4. Symlinks (`--symlink`) or copies desktop configs (`~/.config/hypr`, `~/.config/msui`, `yazi`, `fish`, `foot`, `kitty`, `gtk-3.0`, `xdg-desktop-portal*`).
+5. Enables core services (`NetworkManager`, `bluetooth`, `tlp`, `ufw`, user `aria2.service`) and installs Lenovo conservation udev rules when detected.
+6. Generates application launcher desktop entries and syncs wallpapers.
+
+*(See [RESTORE_GUIDE.md](RESTORE_GUIDE.md) for offline `.tar.zst` bundle creation via `./install.sh --bundle` and all installer flags.)*
 
 ---
 
