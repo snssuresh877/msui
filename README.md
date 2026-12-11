@@ -413,11 +413,46 @@ The installer automatically:
 5. Enables core services (`NetworkManager`, `bluetooth`, `tlp`, `ufw`, user `aria2.service`) and installs Lenovo conservation udev rules when detected.
 6. Generates application launcher desktop entries and syncs wallpapers.
 
-*(See [RESTORE_GUIDE.md](RESTORE_GUIDE.md) for offline `.tar.zst` bundle creation via `./install.sh --bundle` and all installer flags.)*
+### Option 2: Offline / USB Bundle Restore (Zero-Compile)
+
+Create a portable `.tar.zst` archive with a pre-built release binary on an existing machine:
+
+```bash
+./install.sh --bundle
+```
+
+On the target machine, extract and restore in seconds without recompiling Rust:
+
+```bash
+mkdir -p ~/Projects
+tar --zstd -xf msui-hyprland-offline-*.tar.zst -C ~/Projects
+cd ~/Projects/msui
+./install.sh --symlink
+```
+
+### Installer CLI Options
+
+| Command | Action |
+|---|---|
+| `./install.sh` or `./install.sh --all` | Complete end-to-end minimal Arch setup |
+| `./install.sh --symlink` | Symlink `~/.config/*` to `dotfiles/*` so edits stay tracked in git |
+| `./install.sh --aur` / `--aur-full` | Bootstrap `yay-bin`, AMD `vulkan-radeon`, and AUR packages |
+| `./install.sh --post-install` | Set Fish default shell, run `firefox-optimize`, optional WeChat setup |
+| `./install.sh --check` / `msui doctor` | Healthcheck for Wayland, services, dotfiles, and binaries |
+| `./install.sh --bundle [PATH]` | Build release binary & create an offline `.tar.zst` restore archive |
+| `./install.sh --bin-only` | Compiles/installs `msui` binary only to `~/.local/bin/msui` |
+| `./install.sh --configs-only` | Deploys desktop configs (`hypr`, `msui`, `yazi`, terminal, shell) |
+| `./install.sh --packages-minimal` | Installs minimal desktop packages from `packages/pkglist-minimal.txt` |
+| `./install.sh --packages-full` | Restores the complete snapshot from `packages/pkglist-pacman.txt` |
+
+### Post-Install: Desktop Session & Browser Extensions
+
+1. **Start Hyprland**: Run `start-hyprland` from TTY (or log in with Fish on TTY1 to auto-start). `msui daemon` launches Status Bar, Wallpaper, Notifications, and Polkit via `autostart.lua`.
+2. **Optimize Firefox + Aria2 Extensions**: Run `firefox-optimize` to enable VA-API hardware decoding, low-RAM tweaks, and extensions (**Aria2 Integration** on `127.0.0.1:6800`, **The Stream Detector**, **uBlock Origin**). See [Firefox Extensions Manual](dotfiles/docs/firefox-extensions-manual.md).
 
 ---
 
-### Option 2: Manual Build & Install
+### Option 3: Manual Build & Install
 
 If you prefer building manually with Cargo:
 
