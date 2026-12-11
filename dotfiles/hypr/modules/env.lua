@@ -2,6 +2,8 @@
 --
 -- System Environment Configuration for Wayland, GTK, Qt, Electron & Office Suites
 
+local home = os.getenv("HOME") or "/home/m"
+
 hl.config({
 	env = {
 		----------------------------------------------------
@@ -11,7 +13,7 @@ hl.config({
 		"XDG_CURRENT_DESKTOP,Hyprland",
 		"XDG_SESSION_TYPE,wayland",
 		"XDG_SESSION_DESKTOP,Hyprland",
-		"PATH,/home/m/.local/bin:/home/m/.cargo/bin:/usr/local/bin:/usr/bin:/bin",
+		"PATH," .. home .. "/.local/bin:" .. home .. "/.cargo/bin:/usr/local/bin:/usr/bin:/bin",
 		"EDITOR,nvim",
 		"VISUAL,nvim",
 

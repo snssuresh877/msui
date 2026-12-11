@@ -62,10 +62,9 @@ install_system_packages() {
     local pkg_file="$PACKAGES_DIR/pkglist-minimal.txt"
     if [[ -f "$pkg_file" ]]; then
       info "Installing minimal desktop requirements from $(basename "$pkg_file")..."
-      # Filter out comments and blank lines
-      local pkgs
-      pkgs=$(grep -vE '^\s*#|^\s*$' "$pkg_file" | tr '\n' ' ')
-      sudo pacman -S --needed --noconfirm $pkgs
+      local pkgs=()
+      mapfile -t pkgs < <(grep -vE '^\s*#|^\s*$' "$pkg_file")
+      sudo pacman -S --needed --noconfirm "${pkgs[@]}"
       success "Minimal system dependencies installed."
     else
       warn "Package list $pkg_file not found. Installing base packages manually."
@@ -198,12 +197,17 @@ deploy_dotfiles() {
   info "Deploying configurations..."
   mkdir -p "$HOME/.config"
 
+  # Ensure XDG user directories (~/Downloads, ~/Pictures, ~/Documents, ...) exist on fresh installs
+  if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    xdg-user-dirs-update 2>/dev/null || true
+  fi
+
   # Core configs to deploy
   local configs=("hypr" "msui")
 
   if [[ "$deploy_all" == "true" ]]; then
     # Full suite of desktop applications
-    configs+=("yazi" "fish" "foot" "kitty" "ghostty" "nvim" "btop" "htop" "Thunar" "yay" "aria2")
+    configs+=("yazi" "fish" "foot" "kitty" "ghostty" "nvim" "btop" "htop" "Thunar" "gtk-3.0" "yay" "aria2")
   fi
 
   for cfg in "${configs[@]}"; do
@@ -222,10 +226,29 @@ deploy_dotfiles() {
     fi
   done
 
-  # Make all shell scripts in hypr executable
+  # Avoid carrying over hardcoded /home/m paths in Fish universal variables; config.fish sets $HOME paths dynamically
+  if [[ -f "$HOME/.config/fish/fish_variables" ]] && grep -q '/home/m' "$HOME/.config/fish/fish_variables"; then
+    rm -f "$HOME/.config/fish/fish_variables"
+  fi
+
+  # Adapt GTK bookmarks to the current user's $HOME
+  if [[ -f "$HOME/.config/gtk-3.0/bookmarks" ]]; then
+    sed -i "s|/home/m|$HOME|g" "$HOME/.config/gtk-3.0/bookmarks"
+  fi
+
+  # Make all shell scripts in hypr and yazi executable
   if [[ -d "$HOME/.config/hypr/scripts" ]]; then
     info "Setting executable permissions on Hyprland scripts..."
     find "$HOME/.config/hypr/scripts" -type f -name "*.sh" -exec chmod +x {} +
+  fi
+  if [[ -f "$HOME/.config/yazi/plugins/open-with.yazi/open_with.py" ]]; then
+    chmod +x "$HOME/.config/yazi/plugins/open-with.yazi/open_with.py"
+  fi
+
+  # Deploy custom .desktop entries (msUI Settings, Hypr-Blur, etc.)
+  if [[ -d "$DOTFILES_DIR/applications" ]]; then
+    mkdir -p "$HOME/.local/share/applications"
+    cp -f "$DOTFILES_DIR/applications/"*.desktop "$HOME/.local/share/applications/" 2>/dev/null || true
   fi
 
   # Generate keybinding desktop entries for application launcher / app drawer
@@ -233,6 +256,10 @@ deploy_dotfiles() {
   if [[ -f "$sync_keybinds" ]]; then
     info "Generating keybinding desktop entries..."
     bash "$sync_keybinds" 2>/dev/null || true
+  fi
+
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
   fi
 
   # Deploy systemd user services (Aria2 RPC daemon)
@@ -273,7 +300,33 @@ deploy_wallpapers() {
 }
 
 # ------------------------------------------------------------------------------
-# 6. Configure UFW Firewall
+# 6. Enable Core System Services & Hardware Rules
+# ------------------------------------------------------------------------------
+enable_system_services() {
+  if ! command -v systemctl >/dev/null 2>&1; then
+    return 0
+  fi
+
+  info "Enabling essential system services (NetworkManager, Bluetooth, TLP)..."
+  for svc in NetworkManager.service bluetooth.service tlp.service; do
+    if systemctl list-unit-files "$svc" >/dev/null 2>&1; then
+      if ! systemctl is-enabled "$svc" >/dev/null 2>&1; then
+        sudo systemctl enable --now "$svc" 2>/dev/null || warn "Could not enable $svc automatically."
+      fi
+    fi
+  done
+
+  # Install Lenovo IdeaPad battery conservation udev rule if hardware matches
+  local udev_src="$DOTFILES_DIR/udev/99-lenovo-conservation.rules"
+  if [[ -f "$udev_src" ]] && { compgen -G "/sys/bus/platform/drivers/ideapad_acpi/*" >/dev/null || compgen -G "/sys/bus/platform/drivers/ideapad_laptop/*" >/dev/null; }; then
+    info "Installing Lenovo IdeaPad battery conservation udev rule..."
+    sudo cp -f "$udev_src" /etc/udev/rules.d/99-lenovo-conservation.rules
+    sudo udevadm control --reload-rules 2>/dev/null || true
+  fi
+}
+
+# ------------------------------------------------------------------------------
+# 7. Configure UFW Firewall
 # ------------------------------------------------------------------------------
 setup_firewall() {
   local fw_script="$DOTFILES_DIR/ufw/setup-firewall.sh"
@@ -330,6 +383,7 @@ main() {
       install_msui_binary
       deploy_dotfiles "true"
       deploy_wallpapers
+      enable_system_services
       setup_firewall
       ;;
   esac
@@ -346,10 +400,12 @@ main() {
   success "================================================================"
   echo
   info "Post-installation steps:"
-  echo "  1. Start desktop session:   exec Hyprland (TTY) or hyprctl reload"
-  echo "  2. Test msUI Status Bar:    msui bar"
-  echo "  3. Optimize Firefox & Exts: firefox-optimize (runs VA-API, low-RAM & adds Aria2/uBlock exts)"
-  echo "  4. Firewall & Security:     firewall-manual (or run 'firewall-setup' to re-apply)"
+  echo "  1. Set Fish as login shell: chsh -s /usr/bin/fish  (auto-starts Hyprland on TTY1)"
+  echo "  2. Start desktop session:   start-hyprland (TTY) or hyprctl reload"
+  echo "  3. Test msUI Status Bar:    msui bar"
+  echo "  4. Optimize Firefox & Exts: firefox-optimize (runs VA-API, low-RAM & adds Aria2/uBlock exts)"
+  echo "  5. Firewall & Security:     firewall-manual (or run 'firewall-setup' to re-apply)"
+  echo "  6. Optional GPU/AUR apps:   install 'vulkan-radeon' (AMD) + AUR tools in packages/pkglist-aur.txt"
   echo
 }
 
