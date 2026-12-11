@@ -22,17 +22,18 @@ pub use compositor::{HyprlandClient, HyprlandEvent, HyprlandIpc, HyprlandWorkspa
 pub use config::{parse_hex_color, BarConfig, ColorConfig, GuiConfig, LauncherConfig, MsuiConfig};
 pub use desktop::{find_icon_for_class, invalidate_desktop_cache, scan_desktop_apps, DesktopApp};
 pub use ipc::{get_socket_path, IpcClient, IpcCommand, IpcServer};
+pub use network::{VpnManager, VpnStatus, VpnTunnel};
 pub use polkit::{
     register_polkit_cancel_handler, register_polkit_request_handler, run_polkit_agent,
     verify_polkit_credentials, PolkitAgent, PolkitRequest,
 };
 pub use monitor::{
     run_audio_subscriber, run_mpris_listener, get_active_player,
-    AudioDevice, AudioInfo, AudioMonitor, BatteryInfo, BatteryMonitor, BatteryStatus, BluetoothDevice,
+    AudioDevice, AudioInfo, AudioMonitor, AudioStream, BatteryInfo, BatteryMonitor, BatteryStatus, BluetoothDevice,
     BluetoothInfo, BluetoothManager, BrightnessInfo, BrightnessMonitor, DisplayManager, DisplayMonitorInfo,
     MediaInfo, MediaMonitor, NetworkInfo, NetworkMonitor, NightLightConfig, NightLightManager,
     OsdKind, OsdManager, OsdState, PowerProfile, PowerProfileManager, StorageManager, StoragePartition,
-    SystemMetrics, SystemMonitor, WifiNetwork,
+    SystemMetrics, SystemMonitor, WeatherManager, WeatherReport, WifiNetwork,
 };
 pub use notification::{
     add_active_toast, clear_active_toasts, dismiss_active_toast, is_toast_running, load_active_toasts,
@@ -40,7 +41,7 @@ pub use notification::{
     NotificationStore,
     service::{emit_action_invoked, emit_notification_closed, run_notification_service},
 };
-pub use power::{PolicyAction, PowerPolicyEngine, SystemControl};
+pub use power::{FocusModeManager, FocusModeState, PolicyAction, PowerPolicyEngine, SystemControl};
 pub use reminder::{ReminderItem, ReminderManager};
 pub use service::{SystemServiceInfo, SystemServiceManager};
 pub use theme::{ThemeDefinition, ThemeManager, BUILTIN_THEMES};

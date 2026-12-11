@@ -190,11 +190,12 @@ ensure_path_configured() {
 # ------------------------------------------------------------------------------
 deploy_dotfiles() {
   local deploy_all="${1:-true}"
+  local use_symlink="${2:-false}"
   local timestamp
   timestamp="$(date +%Y%m%d_%H%M%S)"
   local backup_dir="$HOME/.config/backup_$timestamp"
 
-  info "Deploying configurations..."
+  info "Deploying configurations (mode: $([[ "$use_symlink" == "true" ]] && echo 'symlink' || echo 'copy'))..."
   mkdir -p "$HOME/.config"
 
   # Ensure XDG user directories (~/Downloads, ~/Pictures, ~/Documents, ...) exist on fresh installs
@@ -207,20 +208,73 @@ deploy_dotfiles() {
 
   if [[ "$deploy_all" == "true" ]]; then
     # Full suite of desktop applications
-    configs+=("yazi" "fish" "foot" "kitty" "ghostty" "nvim" "btop" "htop" "Thunar" "gtk-3.0" "yay" "aria2")
+    configs+=("yazi" "fish" "foot" "kitty" "ghostty" "nvim" "btop" "htop" "Thunar" "gtk-3.0" "yay" "aria2" "xdg-desktop-portal" "xdg-desktop-portal-termfilechooser")
   fi
+
+  backup_existing_target() {
+    local target="$1"
+    local name="$2"
+    if [[ -e "$target" || -L "$target" ]]; then
+      mkdir -p "$backup_dir"
+      info "Backing up existing $target -> $backup_dir/$name..."
+      cp -rL "$target" "$backup_dir/$name" 2>/dev/null || cp -r "$target" "$backup_dir/$name"
+      rm -rf "$target"
+    fi
+  }
 
   for cfg in "${configs[@]}"; do
     local src="$DOTFILES_DIR/$cfg"
     local dst="$HOME/.config/$cfg"
 
-    if [[ -d "$src" ]]; then
-      if [[ -d "$dst" ]]; then
-        mkdir -p "$backup_dir"
-        info "Backing up existing $dst -> $backup_dir/$cfg..."
-        cp -r "$dst" "$backup_dir/$cfg"
-        rm -rf "$dst"
+    if [[ ! -d "$src" ]]; then
+      continue
+    fi
+
+    if [[ "$use_symlink" == "true" && "$cfg" == "fish" ]]; then
+      # Symlink Fish config files/dirs while keeping fish_variables local so runtime edits don't dirty git
+      if [[ -L "$dst" ]]; then
+        backup_existing_target "$dst" "$cfg"
       fi
+      mkdir -p "$dst"
+      for item in config.fish conf.d functions completions; do
+        if [[ -e "$src/$item" ]]; then
+          if [[ -L "$dst/$item" && "$(readlink -f "$dst/$item")" == "$(readlink -f "$src/$item")" ]]; then
+            continue
+          fi
+          backup_existing_target "$dst/$item" "${cfg}_${item}"
+          ln -sfn "$src/$item" "$dst/$item"
+        fi
+      done
+      info "Symlinked Fish modules -> $dst"
+    elif [[ "$use_symlink" == "true" && "$cfg" == "gtk-3.0" ]]; then
+      # Symlink CSS themes, keep bookmarks rendered with current $HOME
+      if [[ -L "$dst" ]]; then
+        backup_existing_target "$dst" "$cfg"
+      fi
+      mkdir -p "$dst"
+      for item in gtk.css thunar-dark.css thunar-light.css; do
+        if [[ -e "$src/$item" ]]; then
+          if [[ -L "$dst/$item" && "$(readlink -f "$dst/$item")" == "$(readlink -f "$src/$item")" ]]; then
+            continue
+          fi
+          backup_existing_target "$dst/$item" "${cfg}_${item}"
+          ln -sfn "$src/$item" "$dst/$item"
+        fi
+      done
+      if [[ -f "$src/bookmarks" ]]; then
+        sed "s|/home/m|$HOME|g" "$src/bookmarks" > "$dst/bookmarks"
+      fi
+      info "Symlinked GTK-3.0 styles & adapted bookmarks -> $dst"
+    elif [[ "$use_symlink" == "true" ]]; then
+      if [[ -L "$dst" && "$(readlink -f "$dst")" == "$(readlink -f "$src")" ]]; then
+        info "Symlink already active: $dst -> $src"
+        continue
+      fi
+      backup_existing_target "$dst" "$cfg"
+      ln -sfn "$src" "$dst"
+      info "Symlinked $dst -> $src"
+    else
+      backup_existing_target "$dst" "$cfg"
       info "Installing configuration for $cfg -> $dst..."
       cp -r "$src" "$dst"
     fi
@@ -243,6 +297,12 @@ deploy_dotfiles() {
   fi
   if [[ -f "$HOME/.config/yazi/plugins/open-with.yazi/open_with.py" ]]; then
     chmod +x "$HOME/.config/yazi/plugins/open-with.yazi/open_with.py"
+  fi
+  if [[ -d "$HOME/.config/yazi/scripts" ]]; then
+    find "$HOME/.config/yazi/scripts" -type f -name "*.sh" -exec chmod +x {} +
+  fi
+  if [[ -f "$HOME/.config/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh" ]]; then
+    chmod +x "$HOME/.config/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh"
   fi
 
   # Deploy custom .desktop entries (msUI Settings, Hypr-Blur, etc.)
@@ -339,28 +399,227 @@ setup_firewall() {
 }
 
 # ------------------------------------------------------------------------------
+# 8. Optional GPU Driver & AUR Bootstrap (--aur / --aur-full)
+# ------------------------------------------------------------------------------
+install_aur_packages() {
+  local full_aur="${1:-false}"
+
+  if ! command -v pacman >/dev/null 2>&1; then
+    warn "Pacman not found. Skipping AUR setup."
+    return 0
+  fi
+
+  # Auto-detect AMD GPU for Vulkan acceleration
+  if grep -qi '0x1002' /sys/class/drm/card*/device/vendor 2>/dev/null; then
+    info "AMD Radeon GPU detected. Ensuring vulkan-radeon is installed..."
+    sudo pacman -S --needed --noconfirm vulkan-radeon
+  fi
+
+  # Bootstrap yay-bin if missing
+  if ! command -v yay >/dev/null 2>&1; then
+    info "Installing yay-bin AUR helper..."
+    local tmp_yay
+    tmp_yay="$(mktemp -d)"
+    trap 'rm -rf "$tmp_yay"' RETURN
+    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp_yay/yay-bin"
+    (cd "$tmp_yay/yay-bin" && makepkg -si --noconfirm)
+    success "yay installed."
+  fi
+
+  if [[ "$full_aur" == "true" && -f "$PACKAGES_DIR/pkglist-aur.txt" ]]; then
+    local aur_pkgs=()
+    mapfile -t aur_pkgs < <(grep -vE '^\s*#|^\s*$|^yay-bin$|^antigravity$' "$PACKAGES_DIR/pkglist-aur.txt")
+    if [[ ${#aur_pkgs[@]} -gt 0 ]]; then
+      info "Installing full AUR package list (${#aur_pkgs[@]} packages)..."
+      yay -S --needed --noconfirm "${aur_pkgs[@]}" || warn "Some optional AUR packages failed; continuing."
+    fi
+  else
+    info "Installing essential AUR packages (bibata-cursor-theme, localsend-bin, xdg-desktop-portal-termfilechooser)..."
+    yay -S --needed --noconfirm bibata-cursor-theme localsend-bin xdg-desktop-portal-termfilechooser || warn "Some optional AUR packages failed; continuing."
+    systemctl --user restart xdg-desktop-portal 2>/dev/null || true
+  fi
+}
+
+# ------------------------------------------------------------------------------
+# 9. Post-Install Helpers (--post-install)
+# ------------------------------------------------------------------------------
+run_post_install() {
+  info "Running post-install helpers..."
+
+  if command -v fish >/dev/null 2>&1 && [[ "${SHELL:-}" != *"fish" ]]; then
+    local fish_bin
+    fish_bin="$(command -v fish)"
+    info "Setting Fish ($fish_bin) as default login shell..."
+    chsh -s "$fish_bin" || warn "Could not change login shell automatically; run: chsh -s $fish_bin"
+  fi
+
+  if command -v firefox-optimize >/dev/null 2>&1; then
+    info "Applying Firefox hardware optimization & extensions..."
+    firefox-optimize || warn "firefox-optimize skipped (launch Firefox once first if no profile exists yet)."
+  fi
+
+  local wechat_script="$HOME/.config/hypr/scripts/apps/wechat-setup.sh"
+  if [[ -f "$wechat_script" ]]; then
+    read -r -p "Install/configure Flatpak WeChat with Wayland & share permissions? [y/N] " ans
+    if [[ "${ans,,}" == "y" || "${ans,,}" == "yes" ]]; then
+      bash "$wechat_script"
+    fi
+  fi
+}
+
+# ------------------------------------------------------------------------------
+# 10. System & Dotfiles Healthcheck (--check)
+# ------------------------------------------------------------------------------
+run_healthcheck() {
+  info "Running msUI + Hyprland installation check..."
+  local failures=0
+
+  local msui_bin=""
+  if command -v msui >/dev/null 2>&1; then
+    msui_bin="$(command -v msui)"
+  elif [[ -x "$HOME/.local/bin/msui" ]]; then
+    msui_bin="$HOME/.local/bin/msui"
+  elif [[ -x "$SCRIPT_DIR/target/release/msui" ]]; then
+    msui_bin="$SCRIPT_DIR/target/release/msui"
+  fi
+
+  if [[ -n "$msui_bin" ]]; then
+    "$msui_bin" doctor || failures=$((failures + 1))
+  else
+    warn "msui binary not built/installed yet; running shell pre-flight checks..."
+    for f in "$SCRIPT_DIR/Cargo.toml" "$PACKAGES_DIR/pkglist-minimal.txt" "$DOTFILES_DIR/hypr/hyprland.lua" "$DOTFILES_DIR/msui/msui.toml" "$DOTFILES_DIR/yazi/yazi.toml"; do
+      if [[ -f "$f" ]]; then
+        success "Repo file OK: ${f#$SCRIPT_DIR/}"
+      else
+        error "Missing repo file: $f"
+        failures=$((failures + 1))
+      fi
+    done
+    for cmd in git cargo rustc hyprland foot nvim yazi fzf; do
+      if command -v "$cmd" >/dev/null 2>&1; then
+        success "Binary found: $cmd"
+      else
+        warn "Binary missing (will be installed by ./install.sh): $cmd"
+      fi
+    done
+  fi
+
+  if [[ $failures -gt 0 ]]; then
+    error "Healthcheck reported failures."
+    return 1
+  fi
+  success "Healthcheck passed."
+}
+
+# ------------------------------------------------------------------------------
+# 11. Create Offline Restore Tarball (--bundle)
+# ------------------------------------------------------------------------------
+create_offline_bundle() {
+  local out_path="${1:-$HOME/msui-hyprland-offline-$(date +%Y-%m-%d).tar.zst}"
+
+  if [[ ! -f "$SCRIPT_DIR/target/release/msui" ]]; then
+    info "Building release binary before creating offline bundle..."
+    (cd "$SCRIPT_DIR" && cargo build --release)
+  fi
+
+  mkdir -p "$SCRIPT_DIR/bin"
+  cp -f "$SCRIPT_DIR/target/release/msui" "$SCRIPT_DIR/bin/msui"
+  chmod +x "$SCRIPT_DIR/bin/msui"
+
+  info "Packaging offline bundle -> $out_path..."
+  local parent_dir repo_name
+  parent_dir="$(dirname "$SCRIPT_DIR")"
+  repo_name="$(basename "$SCRIPT_DIR")"
+  tar --zstd -cf "$out_path" \
+    --exclude="$repo_name/target" \
+    --exclude="$repo_name/.git" \
+    -C "$parent_dir" "$repo_name"
+
+  success "Offline bundle created: $out_path"
+  info "Restore on a fresh machine with: tar --zstd -xf $(basename "$out_path") -C ~/Projects && cd ~/Projects/$repo_name && ./install.sh --symlink"
+}
+
+# ------------------------------------------------------------------------------
 # Main Flow
 # ------------------------------------------------------------------------------
+print_usage() {
+  cat <<EOF
+Usage: $0 [OPTIONS]
+
+Actions:
+  --all               Full minimal Arch install (packages, build/install, configs, services, UFW) [default]
+  --configs-only      Deploy dotfiles and wallpapers only
+  --bin-only          Build/install msui binary and CLI tools only
+  --packages-minimal  Install packages from packages/pkglist-minimal.txt
+  --packages-full     Install full package snapshot from packages/pkglist-pacman.txt
+  --firewall          Configure and enable hardened UFW firewall
+  --check             Run msui doctor / pre-flight installation healthcheck
+  --bundle [PATH]     Build release binary and package an offline .tar.zst restore archive
+
+Modifiers (combinable with --all or --configs-only):
+  --symlink           Symlink ~/.config/* to dotfiles/* so config edits stay tracked in git
+  --aur               Bootstrap yay-bin, AMD vulkan-radeon (if detected), bibata-cursor-theme, localsend-bin
+  --aur-full          Install all AUR packages from packages/pkglist-aur.txt
+  --post-install      Set Fish default shell, run firefox-optimize, and prompt for WeChat Flatpak setup
+  -h, --help          Show this help message
+EOF
+}
+
 main() {
   banner
 
   local action="all"
-  if [[ $# -gt 0 ]]; then
+  local use_symlink="false"
+  local run_aur="false"
+  local full_aur="false"
+  local do_post_install="false"
+  local bundle_path=""
+
+  while [[ $# -gt 0 ]]; do
     case "$1" in
       --bin-only) action="bin" ;;
       --configs-only) action="configs" ;;
       --packages-minimal) action="pkgs-min" ;;
       --packages-full) action="pkgs-full" ;;
       --firewall) action="firewall" ;;
+      --check) action="check" ;;
+      --bundle)
+        action="bundle"
+        if [[ $# -gt 1 && "${2:-}" != --* ]]; then
+          bundle_path="$2"
+          shift
+        fi
+        ;;
       --all) action="all" ;;
-      *)
-        echo "Usage: $0 [--all | --bin-only | --configs-only | --packages-minimal | --packages-full | --firewall]"
+      --symlink) use_symlink="true" ;;
+      --aur) run_aur="true" ;;
+      --aur-full)
+        run_aur="true"
+        full_aur="true"
+        ;;
+      --post-install) do_post_install="true" ;;
+      -h|--help)
+        print_usage
         exit 0
         ;;
+      *)
+        error "Unknown option: $1"
+        print_usage
+        exit 1
+        ;;
     esac
-  fi
+    shift
+  done
 
   case "$action" in
+    check)
+      run_healthcheck
+      exit $?
+      ;;
+    bundle)
+      create_offline_bundle "$bundle_path"
+      exit 0
+      ;;
     pkgs-min)
       install_system_packages "minimal"
       ;;
@@ -371,7 +630,7 @@ main() {
       install_msui_binary
       ;;
     configs)
-      deploy_dotfiles "true"
+      deploy_dotfiles "true" "$use_symlink"
       deploy_wallpapers
       ;;
     firewall)
@@ -381,31 +640,37 @@ main() {
       info "Starting full installation..."
       install_system_packages "minimal"
       install_msui_binary
-      deploy_dotfiles "true"
+      deploy_dotfiles "true" "$use_symlink"
       deploy_wallpapers
       enable_system_services
       setup_firewall
       ;;
   esac
 
+  if [[ "$run_aur" == "true" ]]; then
+    install_aur_packages "$full_aur"
+  fi
+  if [[ "$do_post_install" == "true" ]]; then
+    run_post_install
+  fi
+
   echo
   success "================================================================"
   success " Installation completed successfully!"
   success " msUI binary:    $HOME/.local/bin/msui"
   success " CLI utilities:  $HOME/.local/bin/ (dl-stream, vconv, firefox-optimize, firewall-manual)"
-  success " Hyprland config: $HOME/.config/hypr"
-  success " msUI config:     $HOME/.config/msui"
+  success " Hyprland config: $HOME/.config/hypr ($([[ "$use_symlink" == "true" ]] && echo 'symlinked' || echo 'copied'))"
+  success " msUI config:     $HOME/.config/msui ($([[ "$use_symlink" == "true" ]] && echo 'symlinked' || echo 'copied'))"
   success " Aria2 service:   aria2.service enabled on 127.0.0.1:6800"
   success " UFW Firewall:    Hardened & active (incoming blocked, LAN file-sharing allowed)"
   success "================================================================"
   echo
   info "Post-installation steps:"
-  echo "  1. Set Fish as login shell: chsh -s /usr/bin/fish  (auto-starts Hyprland on TTY1)"
-  echo "  2. Start desktop session:   start-hyprland (TTY) or hyprctl reload"
-  echo "  3. Test msUI Status Bar:    msui bar"
-  echo "  4. Optimize Firefox & Exts: firefox-optimize (runs VA-API, low-RAM & adds Aria2/uBlock exts)"
+  echo "  1. Verify system health:    msui doctor"
+  echo "  2. Set Fish as login shell: chsh -s /usr/bin/fish  (auto-starts Hyprland on TTY1)"
+  echo "  3. Start desktop session:   start-hyprland (TTY) or hyprctl reload"
+  echo "  4. Optional AUR + apps:     ./install.sh --aur --post-install"
   echo "  5. Firewall & Security:     firewall-manual (or run 'firewall-setup' to re-apply)"
-  echo "  6. Optional GPU/AUR apps:   install 'vulkan-radeon' (AMD) + AUR tools in packages/pkglist-aur.txt"
   echo
 }
 

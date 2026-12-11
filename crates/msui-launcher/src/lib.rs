@@ -18,6 +18,8 @@ pub mod toast;
 pub mod wallpaper_daemon;
 pub mod wallpaper_menu;
 pub mod settings_panel;
+pub mod vpn_menu;
+pub mod weather_menu;
 pub mod wifi_menu;
 pub mod keybinds_menu;
 pub mod modal_style;
@@ -43,6 +45,8 @@ pub use settings_panel::{run_settings_panel, SettingsMessage, SettingsPanel, Set
 pub use storage_menu::{run_storage_menu, StorageMenu, Message as StorageMessage};
 pub use theme_menu::{run_theme_menu, ThemeMenu, Message as ThemeMessage};
 pub use toast::{run_toast_window, ToastApp, Message as ToastMessage};
+pub use vpn_menu::{run_vpn_menu, Message as VpnMessage, VpnMenu};
 pub use wallpaper_daemon::{run_wallpaper_daemon, WallpaperDaemon, Message as WallpaperMessage};
 pub use wallpaper_menu::{run_wallpaper_menu, WallpaperMenu, Message as WallpaperMenuMessage};
+pub use weather_menu::{run_weather_menu, Message as WeatherMessage, WeatherMenu};
 pub use wifi_menu::{run_wifi_menu, WifiMenu, Message as WifiMessage};

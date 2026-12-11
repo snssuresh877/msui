@@ -1,4 +1,5 @@
 mod daemon;
+mod doctor;
 
 use msui_core::ipc::{IpcClient, IpcCommand};
 use msui_core::{
@@ -38,6 +39,8 @@ impl ModalManager {
                     | "reminder" | "reminders"
                     | "settings" | "systemcontrol" | "control-panel"
                     | "keybinds" | "cheatsheet" | "keys" | "hotkeys"
+                    | "vpn" | "wireguard" | "protonvpn"
+                    | "weather" | "forecast"
             )
         };
 
@@ -496,6 +499,15 @@ fn main() -> anyhow::Result<()> {
                         let active = if s.is_default { "*" } else { " " };
                         let mute = if s.is_muted { "yes" } else { "no" };
                         println!("{:<4} {:<4} {:<6} {:<6} {:<32} {}", active, s.index, format!("{}%", s.volume_percent), mute, s.name, s.description);
+                    }
+                }
+                Some("streams" | "apps") => {
+                    let streams = msui_core::AudioMonitor::list_streams();
+                    println!("{:<5} {:<6} {:<6} {:<24} MEDIA", "IDX", "VOL", "MUTE", "APP");
+                    println!("{}", "-".repeat(75));
+                    for s in streams {
+                        let mute = if s.is_muted { "yes" } else { "no" };
+                        println!("{:<5} {:<6} {:<6} {:<24} {}", s.index, format!("{}%", s.volume_percent), mute, s.app_name, s.media_name);
                     }
                 }
                 Some("set-sink") => {
@@ -1610,6 +1622,134 @@ fn main() -> anyhow::Result<()> {
         "ai" => {
             handle_ai_command(&args)?;
         }
+        "doctor" => {
+            let code = doctor::run_doctor();
+            if code != 0 {
+                std::process::exit(code);
+            }
+        }
+        "vpn" | "wireguard" | "protonvpn" => {
+            let sub = args.get(2).map(|s| s.as_str());
+            match sub {
+                Some("status") => {
+                    let st = msui_core::VpnManager::status();
+                    if let Some(a) = &st.active_tunnel {
+                        println!("Active: {} ({}) [{}] {}", a.name, a.device, a.country.as_deref().unwrap_or("--"), a.address);
+                    } else {
+                        println!("VPN Disconnected ({} profile(s) available)", st.tunnels.len());
+                    }
+                    for t in st.tunnels {
+                        println!("  {} {} [{}]", if t.is_active { "*" } else { "-" }, t.name, t.kind);
+                    }
+                }
+                Some("toggle") => match msui_core::VpnManager::toggle_default() {
+                    Ok(true) => println!("VPN connected"),
+                    Ok(false) => println!("VPN disconnected"),
+                    Err(e) => {
+                        eprintln!("VPN toggle failed: {e}");
+                        std::process::exit(1);
+                    }
+                },
+                Some("up" | "connect") => {
+                    let Some(target) = args.get(3) else {
+                        eprintln!("Usage: msui vpn up <profile-name-or-uuid>");
+                        std::process::exit(1);
+                    };
+                    if let Err(e) = msui_core::VpnManager::connect(target) {
+                        eprintln!("VPN connect failed: {e}");
+                        std::process::exit(1);
+                    }
+                    println!("Connected: {}", target);
+                }
+                Some("down" | "disconnect") => {
+                    let Some(target) = args.get(3) else {
+                        eprintln!("Usage: msui vpn down <profile-name-or-uuid>");
+                        std::process::exit(1);
+                    };
+                    if let Err(e) = msui_core::VpnManager::disconnect(target) {
+                        eprintln!("VPN disconnect failed: {e}");
+                        std::process::exit(1);
+                    }
+                    println!("Disconnected: {}", target);
+                }
+                _ => {
+                    if try_ipc_toggle("vpn") {
+                        return Ok(());
+                    }
+                    if let Err(e) = msui_launcher::run_vpn_menu() {
+                        tracing::error!("msUI VPN Menu exited with error: {:?}", e);
+                    }
+                }
+            }
+        }
+        "focus" | "gamemode" => {
+            let sub = args.get(2).map(|s| s.as_str()).unwrap_or("toggle");
+            match sub {
+                "on" | "enable" => {
+                    msui_core::FocusModeManager::enable();
+                    println!("Game / Focus Mode: ENABLED (Performance + DND + No FX)");
+                }
+                "off" | "disable" => {
+                    msui_core::FocusModeManager::disable();
+                    println!("Game / Focus Mode: DISABLED (previous settings restored)");
+                }
+                "status" => {
+                    let active = msui_core::FocusModeManager::is_active();
+                    println!("Game / Focus Mode: {}", if active { "ACTIVE" } else { "OFF" });
+                }
+                _ => {
+                    let active = msui_core::FocusModeManager::toggle();
+                    println!("Game / Focus Mode: {}", if active { "ENABLED" } else { "DISABLED" });
+                }
+            }
+        }
+        "weather" | "forecast" => {
+            let sub = args.get(2).map(|s| s.as_str());
+            let cfg = MsuiConfig::load_or_default();
+            match sub {
+                Some("status" | "refresh") => {
+                    let report = if sub == Some("refresh") {
+                        msui_core::WeatherManager::refresh_blocking()
+                    } else {
+                        msui_core::WeatherManager::read_cached()
+                            .or_else(msui_core::WeatherManager::refresh_blocking)
+                    };
+                    if let Some(w) = report {
+                        println!(
+                            "{} {} {} ({}) • Humidity {}% • Wind {:.0} km/h",
+                            w.icon,
+                            msui_core::WeatherManager::format_temp(w.temp_c, &cfg.gui.weather_unit),
+                            w.condition,
+                            w.location,
+                            w.humidity_pct,
+                            w.wind_kmh
+                        );
+                        for d in w.daily.iter().take(4) {
+                            println!(
+                                "  {:<10} {} {:<14} {} / {} (rain {}%)",
+                                d.day_label,
+                                d.icon,
+                                d.condition,
+                                msui_core::WeatherManager::format_temp(d.temp_max_c, &cfg.gui.weather_unit),
+                                msui_core::WeatherManager::format_temp(d.temp_min_c, &cfg.gui.weather_unit),
+                                d.precip_prob
+                            );
+                        }
+                    } else {
+                        eprintln!("Weather unavailable (offline or Open-Meteo unreachable)");
+                        std::process::exit(1);
+                    }
+                }
+                _ => {
+                    if try_ipc_toggle("weather") {
+                        return Ok(());
+                    }
+                    if let Err(e) = msui_launcher::run_weather_menu() {
+                        tracing::error!("msUI Weather Menu exited with error: {:?}", e);
+                    }
+                }
+            }
+        }
         "--help" | "-h" | "help" => {
             print_help();
         }
@@ -1916,6 +2056,10 @@ fn print_help() {
           theme         Open the Theme switcher overlay (or pass theme name)\n  \
           fshare        Share files locally using LocalSend (or 'msui share [files...]')\n  \
           ai            Local AI Manager powered by llama.cpp (status|start|stop|restart|models|delete|chat)\n  \
+          vpn           Open WireGuard / ProtonVPN manager overlay (or 'status', 'toggle', 'up', 'down')\n  \
+          focus         Toggle Game / Focus Mode (on|off|toggle|status)\n  \
+          weather       Open Clock & 3-Day Open-Meteo Weather forecast overlay (or 'status', 'refresh')\n  \
+          doctor        Verify Wayland session, services, dotfiles, and required binaries\n  \
           power         Open the Power & Session menu overlay\n  \
           polkit        Run the native D-Bus PolicyKit 1 authentication agent daemon\n  \
           toggle        Toggle a modal overlay via instant IPC socket (e.g. 'msui toggle launcher')\n  \

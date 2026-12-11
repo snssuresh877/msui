@@ -8,9 +8,10 @@ use iced_exwlshell::reexport::{Anchor, KeyboardInteractivity, Layer, LayerSize, 
 use iced_exwlshell::settings::LayerShellSettings;
 use msui_core::{
     AudioInfo, AudioMonitor, BarConfig, BatteryInfo, BatteryMonitor, BluetoothInfo, BluetoothManager,
-    BrightnessInfo, BrightnessMonitor, DndManager, MsuiConfig, NetworkInfo, NetworkMonitor,
-    NightLightManager, PowerProfile, PowerProfileManager, SystemControl, SystemMetrics,
-    SystemMonitor, ThemeManager,
+    BrightnessInfo, BrightnessMonitor, DndManager, FocusModeManager, MsuiConfig, NetworkInfo,
+    NetworkMonitor, NightLightManager, PowerProfile, PowerProfileManager, SystemControl,
+    SystemMetrics, SystemMonitor, ThemeManager, VpnManager, VpnStatus, WeatherManager,
+    WeatherReport,
 };
 
 use crate::modal_style::{modal_card_style, subcard_style};
@@ -86,7 +87,7 @@ pub fn run_control_center_topbar(config: MsuiConfig) -> Result<(), iced_exwlshel
 
 fn run_control_center_internal(_config: MsuiConfig) -> Result<(), iced_exwlshell::Error> {
     let width = 400;
-    let height = 660;
+    let height = 750;
 
     application(
         ControlCenter::new,
@@ -128,6 +129,7 @@ pub enum BarModule {
     Workspaces,
     Media,
     Clock,
+    Weather,
     RemindersBadge,
     Network,
     Audio,
@@ -154,6 +156,7 @@ impl BarModule {
             BarModule::Brand => ("msUI Launcher & Apps", "󰣇", "Leftmost logo button opening app drawer"),
             BarModule::Workspaces => ("Workspace Pager", "󰮯", "Active Hyprland workspace indicators (configurable count)"),
             BarModule::Clock => ("Clock & Calendar", "󰃭", "Current time and date display"),
+            BarModule::Weather => ("Weather Chip", "󰖕", "Current temp & 3-day Open-Meteo forecast"),
             BarModule::RemindersBadge => ("Timer Countdown Badge", "󰥔", "Live ticking badge for active reminders"),
             BarModule::Network => ("Wi-Fi & Network Status", "󰤨", "Wi-Fi signal strength and SSID pill"),
             BarModule::Audio => ("Audio Volume Controls", "󰕾", "Volume percentage, mute, and steppers"),
@@ -182,6 +185,7 @@ impl BarModule {
             BarModule::Workspaces => cfg.show_workspaces,
             BarModule::Media => cfg.show_media,
             BarModule::Clock => cfg.show_clock,
+            BarModule::Weather => cfg.show_weather,
             BarModule::RemindersBadge => cfg.show_reminders_badge,
             BarModule::Network => cfg.show_network,
             BarModule::Audio => cfg.show_audio,
@@ -209,6 +213,7 @@ impl BarModule {
             BarModule::Workspaces => cfg.show_workspaces = !cfg.show_workspaces,
             BarModule::Media => cfg.show_media = !cfg.show_media,
             BarModule::Clock => cfg.show_clock = !cfg.show_clock,
+            BarModule::Weather => cfg.show_weather = !cfg.show_weather,
             BarModule::RemindersBadge => cfg.show_reminders_badge = !cfg.show_reminders_badge,
             BarModule::Network => cfg.show_network = !cfg.show_network,
             BarModule::Audio => cfg.show_audio = !cfg.show_audio,
@@ -245,6 +250,9 @@ pub struct ControlCenter {
     is_night_light: bool,
     night_light_temp: u32,
     active_profile: PowerProfile,
+    vpn_status: VpnStatus,
+    focus_mode: bool,
+    weather: Option<WeatherReport>,
     is_standalone: bool,
     should_close: bool,
 }
@@ -262,6 +270,10 @@ pub enum Message {
     OpenWifiManager,
     ToggleBluetooth,
     OpenBluetoothManager,
+    ToggleVpn,
+    OpenVpnManager,
+    ToggleFocusMode,
+    OpenWeatherMenu,
     ToggleNightLight,
     OpenDisplayManager,
     OpenStorageManager,
@@ -318,6 +330,9 @@ impl ControlCenter {
         let is_night_light = NightLightManager::is_active();
         let night_light_temp = NightLightManager::get_temperature();
         let active_profile = PowerProfileManager::get_profile();
+        let vpn_status = VpnManager::status();
+        let focus_mode = FocusModeManager::is_active();
+        let weather = WeatherManager::read_or_trigger_refresh();
 
         let active_tab = if INITIAL_TAB.load(std::sync::atomic::Ordering::Relaxed) {
             ControlCenterTab::TopBarSettings
@@ -339,6 +354,9 @@ impl ControlCenter {
             is_night_light,
             night_light_temp,
             active_profile,
+            vpn_status,
+            focus_mode,
+            weather,
             is_standalone,
             should_close: false,
         };
@@ -398,6 +416,7 @@ impl ControlCenter {
                 b.show_workspaces = true;
                 b.show_media = true;
                 b.show_clock = true;
+                b.show_weather = true;
                 b.show_reminders_badge = true;
                 b.show_network = true;
                 b.show_audio = true;
@@ -425,6 +444,7 @@ impl ControlCenter {
                 b.show_workspaces = true;
                 b.show_media = false;
                 b.show_clock = true;
+                b.show_weather = false;
                 b.show_reminders_badge = true;
                 b.show_network = true;
                 b.show_audio = true;
@@ -484,6 +504,33 @@ impl ControlCenter {
             }
             Message::OpenBluetoothManager => {
                 spawn_detached("bluetooth");
+                if self.is_standalone {
+                    std::process::exit(0);
+                } else {
+                    self.should_close = true;
+                }
+            }
+            Message::ToggleVpn => {
+                return Command::perform(
+                    tokio::task::spawn_blocking(VpnManager::toggle_default),
+                    |_| Message::Refresh,
+                );
+            }
+            Message::OpenVpnManager => {
+                spawn_detached("vpn");
+                if self.is_standalone {
+                    std::process::exit(0);
+                } else {
+                    self.should_close = true;
+                }
+            }
+            Message::ToggleFocusMode => {
+                self.focus_mode = FocusModeManager::toggle();
+                self.is_dnd = DndManager::is_dnd_enabled();
+                self.active_profile = PowerProfileManager::get_profile();
+            }
+            Message::OpenWeatherMenu => {
+                spawn_detached("weather");
                 if self.is_standalone {
                     std::process::exit(0);
                 } else {
@@ -647,6 +694,9 @@ impl ControlCenter {
                 self.is_night_light = NightLightManager::is_active();
                 self.night_light_temp = NightLightManager::get_temperature();
                 self.active_profile = PowerProfileManager::get_profile();
+                self.vpn_status = VpnManager::status();
+                self.focus_mode = FocusModeManager::is_active();
+                self.weather = WeatherManager::read_or_trigger_refresh();
             }
             Message::Close => {
                 if self.is_standalone {
@@ -939,7 +989,59 @@ impl ControlCenter {
 
         let row_toggles_6 = row![clip_btn, fshare_btn].spacing(8);
 
-        let toggles_box = column![row_toggles_1, row_toggles_2, row_toggles_3, row_toggles_4, row_toggles_5, row_toggles_6].spacing(8);
+        // Pill 13: WireGuard / ProtonVPN Toggle + Detail
+        let vpn_active = self.vpn_status.active_tunnel.is_some();
+        let vpn_sub = if let Some(t) = &self.vpn_status.active_tunnel {
+            let country = t.country.as_deref().map(|c| format!(" ({})", c)).unwrap_or_default();
+            msui_core::safe_truncate_chars(&format!("{}{}", t.name, country), 18)
+        } else if self.vpn_status.tunnels.is_empty() {
+            "No Profiles".to_string()
+        } else {
+            "Disconnected".to_string()
+        };
+        let vpn_btn = button(
+            row![
+                text(if vpn_active { "󰦝" } else { "󰒃" }).size(16),
+                column![
+                    text("VPN").size(12),
+                    text(vpn_sub).size(10),
+                ].spacing(1),
+            ]
+            .spacing(8)
+            .align_y(Alignment::Center)
+        )
+        .width(Length::FillPortion(1))
+        .style(toggle_tile_style(vpn_active, is_frosted))
+        .padding([8, 10])
+        .on_press(Message::ToggleVpn);
+
+        let vpn_detail = button(text("󰅂").size(12))
+            .style(toggle_tile_style(false, is_frosted))
+            .padding([8, 6])
+            .on_press(Message::OpenVpnManager);
+
+        let vpn_group = row![vpn_btn, vpn_detail].spacing(2);
+
+        // Pill 14: Game / Focus Mode Toggle
+        let focus_btn = button(
+            row![
+                text(if self.focus_mode { "󰊗" } else { "󰮂" }).size(16),
+                column![
+                    text("Game / Focus").size(12),
+                    text(if self.focus_mode { "Perf · DND · No FX" } else { "Normal" }).size(10),
+                ].spacing(1),
+            ]
+            .spacing(8)
+            .align_y(Alignment::Center)
+        )
+        .width(Length::FillPortion(1))
+        .style(toggle_tile_style(self.focus_mode, is_frosted))
+        .padding([8, 10])
+        .on_press(Message::ToggleFocusMode);
+
+        let row_toggles_7 = row![vpn_group, focus_btn].spacing(8);
+
+        let toggles_box = column![row_toggles_1, row_toggles_7, row_toggles_2, row_toggles_3, row_toggles_4, row_toggles_5, row_toggles_6].spacing(8);
 
         // --- 3. Sliders Section: Volume & Brightness ---
         let vol_val = self.audio_info.volume_percent.min(100);
@@ -1076,11 +1178,49 @@ impl ControlCenter {
 
         let session_row = row![btn_lock, btn_suspend, btn_reboot, btn_power].spacing(6);
 
+        // Weather Forecast Strip
+        let weather_strip: Element<'_, Message> = if let Some(w) = &self.weather {
+            let t_str = WeatherManager::format_temp(w.temp_c, &self.config.gui.weather_unit);
+            button(
+                row![
+                    text(&w.icon).size(15),
+                    text(format!("{}  {}", t_str, w.condition)).size(11),
+                    text(format!("• {}", w.location)).size(10),
+                    space().width(Length::Fill),
+                    text("3-Day 󰅂").size(10),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center),
+            )
+            .width(Length::Fill)
+            .style(toggle_tile_style(false, is_frosted))
+            .padding([7, 12])
+            .on_press(Message::OpenWeatherMenu)
+            .into()
+        } else {
+            button(
+                row![
+                    text("󰖕").size(15),
+                    text("Weather & 3-Day Forecast").size(11),
+                    space().width(Length::Fill),
+                    text("Open 󰅂").size(10),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center),
+            )
+            .width(Length::Fill)
+            .style(toggle_tile_style(false, is_frosted))
+            .padding([7, 12])
+            .on_press(Message::OpenWeatherMenu)
+            .into()
+        };
+
         let content = column![
             header,
             toggles_box,
             sliders_card,
             profiles_card,
+            weather_strip,
             telemetry_card,
             session_row,
         ]

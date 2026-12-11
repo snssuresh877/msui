@@ -1,5 +1,7 @@
+pub mod focus;
 pub mod policy;
 
+pub use focus::{FocusModeManager, FocusModeState};
 pub use policy::{PolicyAction, PowerPolicyEngine};
 
 use std::process::Command;

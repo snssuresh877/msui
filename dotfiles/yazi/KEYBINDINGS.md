@@ -15,6 +15,9 @@ These custom bindings are defined in [`keymap.toml`](file:///home/m/Projects/msu
 | `c m` | `plugin chmod` | Interactive chmod modal on selected files |
 | `c z` | `shell --block 'zip ...'` | Compress selected file(s) into a `.zip` archive |
 | `c x` | `shell --block '7z x ...'` | Extract archive into a dedicated folder (`.zip`, `.tar.*`, `.7z`, `.rar`) |
+| `c i` | `batch_media.sh image` | Batch compress or convert selected image(s) (WebP/JPEG/PNG/Resize via `magick`) |
+| `c p` | `batch_media.sh pdf` | Batch compress selected PDF(s) via Ghostscript (`150/72/300 DPI`) |
+| `c v` | `batch_media.sh video` | Batch compress selected video(s) via `ffmpeg` (`H.264/AAC`) |
 | `e` | `shell --block 'nvim %s'` | Open hovered file or directory in Neovim |
 | `E` | `shell --block 'nvim .'` | Open current working directory in Neovim |
 | `<Enter>` | `plugin smart-enter` | Smart open: enters directories, opens files according to rules in `yazi.toml` |
@@ -55,6 +58,7 @@ These custom bindings are defined in [`keymap.toml`](file:///home/m/Projects/msu
 | `g d` | Jump to Downloads directory (`~/Downloads`) |
 | `g D` | Jump to Documents directory (`~/Documents`) |
 | `g P` | Jump to Pictures directory (`~/Pictures`) |
+| `g T` | Open Trash Bin (`trash://`) to restore or empty deleted files |
 | `g <Space>` | Interactive jump prompt (type directory path) |
 | `z` | Jump via **zoxide** (fuzzy jump to recent directories) |
 | `Z` | Jump via **fzf** |

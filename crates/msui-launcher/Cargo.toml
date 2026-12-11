@@ -13,3 +13,4 @@ iced_exwlshell.workspace = true
 fuzzy-matcher.workspace = true
 tracing.workspace = true
 tokio.workspace = true
+chrono.workspace = true

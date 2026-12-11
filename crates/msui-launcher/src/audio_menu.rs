@@ -7,7 +7,7 @@ use iced_exwlshell::layershell::application;
 use iced_exwlshell::reexport::{Anchor, KeyboardInteractivity, Layer, LayerSize};
 use iced_exwlshell::settings::LayerShellSettings;
 use crate::modal_style::{default_modal_card_style, default_subcard_style};
-use msui_core::{AudioDevice, AudioMonitor, ThemeManager};
+use msui_core::{AudioDevice, AudioMonitor, AudioStream, ThemeManager};
 use std::time::Duration;
 
 pub fn run_audio_menu() -> Result<(), iced_exwlshell::Error> {
@@ -37,11 +37,13 @@ pub fn run_audio_menu() -> Result<(), iced_exwlshell::Error> {
 pub enum AudioTab {
     Outputs,
     Inputs,
+    Apps,
 }
 
 pub struct AudioMenu {
     sinks: Vec<AudioDevice>,
     sources: Vec<AudioDevice>,
+    streams: Vec<AudioStream>,
     active_tab: AudioTab,
     status_msg: Option<String>,
     is_standalone: bool,
@@ -60,6 +62,10 @@ pub enum Message {
     AdjustSourceVolume(String, i8),
     ToggleSinkMute(String),
     ToggleSourceMute(String),
+    SetStreamVolume(u32, u8),
+    AdjustStreamVolume(u32, i8),
+    ToggleStreamMute(u32),
+    CycleStreamSink(u32),
     Close,
     IcedEvent(Event),
 }
@@ -83,11 +89,13 @@ impl AudioMenu {
     fn new_internal(is_standalone: bool) -> (Self, Command<Message>) {
         let sinks = AudioMonitor::list_sinks();
         let sources = AudioMonitor::list_sources();
+        let streams = AudioMonitor::list_streams();
 
         (
             Self {
                 sinks,
                 sources,
+                streams,
                 active_tab: AudioTab::Outputs,
                 status_msg: None,
                 is_standalone,
@@ -108,6 +116,7 @@ impl AudioMenu {
     pub fn reset(&mut self) -> Command<Message> {
         self.sinks = AudioMonitor::list_sinks();
         self.sources = AudioMonitor::list_sources();
+        self.streams = AudioMonitor::list_streams();
         self.status_msg = None;
         self.should_close = false;
         Command::none()
@@ -131,6 +140,7 @@ impl AudioMenu {
             Message::Refresh => {
                 self.sinks = AudioMonitor::list_sinks();
                 self.sources = AudioMonitor::list_sources();
+                self.streams = AudioMonitor::list_streams();
             }
             Message::SetDefaultSink(name) => {
                 AudioMonitor::set_default_sink(&name);
@@ -188,6 +198,44 @@ impl AudioMenu {
                     source.is_muted = !source.is_muted;
                 }
             }
+            Message::SetStreamVolume(idx, vol) => {
+                AudioMonitor::set_stream_volume(idx, vol);
+                if let Some(stream) = self.streams.iter_mut().find(|s| s.index == idx) {
+                    stream.volume_percent = vol;
+                }
+            }
+            Message::AdjustStreamVolume(idx, delta) => {
+                if let Some(stream) = self.streams.iter_mut().find(|s| s.index == idx) {
+                    let new_vol = if delta >= 0 {
+                        stream.volume_percent.saturating_add(delta as u8).min(100)
+                    } else {
+                        stream.volume_percent.saturating_sub((-delta) as u8)
+                    };
+                    stream.volume_percent = new_vol;
+                    AudioMonitor::set_stream_volume(idx, new_vol);
+                }
+            }
+            Message::ToggleStreamMute(idx) => {
+                AudioMonitor::toggle_stream_mute(idx);
+                if let Some(stream) = self.streams.iter_mut().find(|s| s.index == idx) {
+                    stream.is_muted = !stream.is_muted;
+                }
+            }
+            Message::CycleStreamSink(idx) => {
+                if self.sinks.len() > 1
+                    && let Some(stream) = self.streams.iter_mut().find(|s| s.index == idx)
+                {
+                    let cur_pos = self
+                        .sinks
+                        .iter()
+                        .position(|s| Some(s.index) == stream.sink_id)
+                        .unwrap_or(0);
+                    let next = &self.sinks[(cur_pos + 1) % self.sinks.len()];
+                    AudioMonitor::move_stream_sink(idx, &next.name);
+                    stream.sink_id = Some(next.index);
+                    self.status_msg = Some(format!("Routed {} -> {}", stream.app_name, next.description));
+                }
+            }
             Message::Close => {
                 if self.is_standalone {
                     std::process::exit(0);
@@ -203,7 +251,8 @@ impl AudioMenu {
                     Key::Named(Named::Tab) => {
                         self.active_tab = match self.active_tab {
                             AudioTab::Outputs => AudioTab::Inputs,
-                            AudioTab::Inputs => AudioTab::Outputs,
+                            AudioTab::Inputs => AudioTab::Apps,
+                            AudioTab::Apps => AudioTab::Outputs,
                         };
                     }
                     _ => {}
@@ -240,6 +289,7 @@ impl AudioMenu {
         // Tab Bar
         let output_tab_label = format!("  Outputs ({})", self.sinks.len());
         let input_tab_label = format!("󰍬  Inputs ({})", self.sources.len());
+        let apps_tab_label = format!("󰎆  Apps ({})", self.streams.len());
 
         let output_tab_btn = button(text(output_tab_label).size(13))
             .style(if self.active_tab == AudioTab::Outputs {
@@ -259,7 +309,16 @@ impl AudioMenu {
             .padding([6, 16])
             .on_press(Message::SwitchTab(AudioTab::Inputs));
 
-        let tab_bar = row![output_tab_btn, input_tab_btn]
+        let apps_tab_btn = button(text(apps_tab_label).size(13))
+            .style(if self.active_tab == AudioTab::Apps {
+                button::primary
+            } else {
+                button::secondary
+            })
+            .padding([6, 16])
+            .on_press(Message::SwitchTab(AudioTab::Apps));
+
+        let tab_bar = row![output_tab_btn, input_tab_btn, apps_tab_btn]
             .spacing(10)
             .align_y(Alignment::Center);
 
@@ -297,6 +356,24 @@ impl AudioMenu {
                     let mut col = column![].spacing(12);
                     for source in &self.sources {
                         col = col.push(self.view_device_card(source, false));
+                    }
+                    scrollable(col).height(Length::Fill).into()
+                }
+            }
+            AudioTab::Apps => {
+                if self.streams.is_empty() {
+                    container(
+                        text("No active application audio streams right now\nPlay audio in Firefox, WeChat, MPV, etc. to adjust per-app volume.")
+                            .size(13)
+                            .style(text::secondary),
+                    )
+                    .center(Length::Fill)
+                    .padding(40)
+                    .into()
+                } else {
+                    let mut col = column![].spacing(12);
+                    for stream in &self.streams {
+                        col = col.push(self.view_stream_card(stream));
                     }
                     scrollable(col).height(Length::Fill).into()
                 }
@@ -434,6 +511,75 @@ impl AudioMenu {
 
         let card_content = column![card_header, controls_row].spacing(10);
 
+        container(card_content)
+            .padding(14)
+            .style(default_subcard_style())
+            .into()
+    }
+
+    fn view_stream_card<'a>(&'a self, stream: &'a AudioStream) -> Element<'a, Message> {
+        let icon_el = text(&stream.icon).size(22);
+        let title_el = text(&stream.app_name).size(14);
+        let subtitle = if !stream.media_name.is_empty() {
+            msui_core::safe_truncate_chars(&stream.media_name, 48)
+        } else if !stream.binary.is_empty() {
+            stream.binary.clone()
+        } else {
+            format!("Stream #{}", stream.index)
+        };
+        let sub_el = text(subtitle).size(11).style(text::secondary);
+        let info_col = column![title_el, sub_el].spacing(2);
+
+        let sink_label = stream
+            .sink_id
+            .and_then(|sid| self.sinks.iter().find(|s| s.index == sid))
+            .map(|s| msui_core::safe_truncate_chars(&s.description, 22))
+            .unwrap_or_else(|| "Default Sink".to_string());
+
+        let route_btn: Element<'a, Message> = if self.sinks.len() > 1 {
+            button(text(format!("󰓃 {}", sink_label)).size(11))
+                .style(button::secondary)
+                .padding([4, 10])
+                .on_press(Message::CycleStreamSink(stream.index))
+                .into()
+        } else {
+            container(text(format!("󰓃 {}", sink_label)).size(11))
+                .style(default_subcard_style())
+                .padding([4, 10])
+                .into()
+        };
+
+        let card_header = row![icon_el, info_col, space().width(Length::Fill), route_btn]
+            .spacing(12)
+            .align_y(Alignment::Center);
+
+        let idx = stream.index;
+        let mute_btn = button(text(if stream.is_muted { "󰝟 Muted" } else { "󰕾 Mute" }).size(12))
+            .style(if stream.is_muted { button::danger } else { button::secondary })
+            .padding([4, 10])
+            .on_press(Message::ToggleStreamMute(idx));
+
+        let down_btn = button(text("-").size(12))
+            .style(button::secondary)
+            .padding([3, 8])
+            .on_press(Message::AdjustStreamVolume(idx, -5));
+
+        let vol_slider = slider(0..=100, stream.volume_percent.min(100), move |val| {
+            Message::SetStreamVolume(idx, val)
+        })
+        .width(Length::Fill);
+
+        let up_btn = button(text("+").size(12))
+            .style(button::secondary)
+            .padding([3, 8])
+            .on_press(Message::AdjustStreamVolume(idx, 5));
+
+        let vol_label = text(format!("{:>3}%", stream.volume_percent)).size(12);
+        let controls_row = row![mute_btn, down_btn, vol_slider, up_btn, vol_label]
+            .spacing(8)
+            .align_y(Alignment::Center);
+
+        let card_content = column![card_header, controls_row].spacing(10);
         container(card_content)
             .padding(14)
             .style(default_subcard_style())

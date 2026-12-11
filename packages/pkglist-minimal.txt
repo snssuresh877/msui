@@ -66,6 +66,8 @@ fastfetch
 btop
 poppler
 resvg
+imagemagick
+ghostscript
 7zip
 zip
 unzip

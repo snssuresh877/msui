@@ -14,7 +14,7 @@ use msui_core::{
     parse_hex_color, AudioInfo, AudioMonitor, BatteryInfo, BatteryMonitor, BluetoothInfo,
     BluetoothManager, BrightnessInfo, BrightnessMonitor, MediaInfo, MediaMonitor, MsuiConfig,
     NetworkInfo, NetworkMonitor, ReminderItem, ReminderManager, StorageManager, SystemControl,
-    SystemMetrics, SystemMonitor, ThemeManager, TrayItem,
+    SystemMetrics, SystemMonitor, ThemeManager, TrayItem, WeatherManager, WeatherReport,
 };
 use std::time::Duration;
 
@@ -112,6 +112,7 @@ pub struct Bar {
     bluetooth_info: BluetoothInfo,
     has_removable_drive: bool,
     next_reminder: Option<ReminderItem>,
+    weather: Option<WeatherReport>,
     tray_items: Vec<TrayItem>,
     last_config_mtime: Option<std::time::SystemTime>,
     metrics_tick_count: u32,
@@ -130,6 +131,7 @@ pub enum Message {
     OpenLauncher,
     OpenDrawer,
     OpenControlCenter,
+    OpenWeather,
     OpenSettings,
     OpenTerminal,
     OpenPowerMenu,
@@ -430,6 +432,7 @@ impl Bar {
             bluetooth_info,
             has_removable_drive: StorageManager::has_removable_devices(),
             next_reminder: ReminderManager::next_expiring(),
+            weather: WeatherManager::read_or_trigger_refresh(),
             tray_items: msui_core::get_tray_items(),
             last_config_mtime: MsuiConfig::default_config_path()
                 .and_then(|p| std::fs::metadata(p).ok())
@@ -506,6 +509,9 @@ impl Bar {
                 }
                 self.has_removable_drive = StorageManager::has_removable_devices();
                 self.notification_count = msui_core::GLOBAL_NOTIFICATIONS.lock().unwrap().unread_count();
+                if self.config.bar.show_weather {
+                    self.weather = WeatherManager::read_or_trigger_refresh();
+                }
 
                 self.metrics_tick_count = self.metrics_tick_count.wrapping_add(1);
                 if self.metrics_tick_count.is_multiple_of(15) {
@@ -546,6 +552,11 @@ impl Bar {
                 let bin = std::env::current_exe()
                     .unwrap_or_else(|_| std::path::PathBuf::from("msui"));
                 spawn_detached(std::process::Command::new(bin).arg("control"));
+            }
+            Message::OpenWeather => {
+                let bin = std::env::current_exe()
+                    .unwrap_or_else(|_| std::path::PathBuf::from("msui"));
+                spawn_detached(std::process::Command::new(bin).arg("weather"));
             }
             Message::OpenClipboard => {
                 let bin = std::env::current_exe()
@@ -760,8 +771,19 @@ impl Bar {
             let clock_widget = button(text(format!("󰃭 {}", self.current_time)).size(14))
                 .style(bar_btn_transparent)
                 .padding([2, 6])
-                .on_press(Message::OpenControlCenter);
+                .on_press(Message::OpenWeather);
             center_row = center_row.push(clock_widget);
+        }
+
+        if self.config.bar.show_weather
+            && let Some(w) = &self.weather
+        {
+            let t_str = WeatherManager::format_temp(w.temp_c, &self.config.gui.weather_unit);
+            let weather_widget = button(text(format!("{} {}", w.icon, t_str)).size(13))
+                .style(bar_btn_transparent)
+                .padding([2, 6])
+                .on_press(Message::OpenWeather);
+            center_row = center_row.push(weather_widget);
         }
 
         if self.config.bar.show_reminders_badge

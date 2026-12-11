@@ -17,19 +17,29 @@ cd ~/Projects/msui
 *(If SSH keys are not yet configured on the new machine, you can clone via HTTPS:*
 `git clone https://github.com/snssuresh877/msui.git ~/Projects/msui`*)*
 
-### 2. Run the Turnkey Installer
+### 2. Run the Turnkey Installer (Recommended: Symlink Mode)
 ```bash
-./install.sh
+./install.sh --symlink
+```
+
+Or include AUR essentials (`yay-bin`, `bibata-cursor-theme`, `localsend-bin`, AMD `vulkan-radeon`) and post-install setup (`fish`, Firefox, optional WeChat) in one command:
+```bash
+./install.sh --symlink --aur --post-install
+```
+
+Verify everything is active after booting into Hyprland:
+```bash
+msui doctor
 ```
 
 The script will automatically:
-1. Install all required Arch packages (`hyprland`, `hypridle`, `hyprlock`, `xdg-desktop-portal-hyprland`, audio, bluetooth, fonts, aria2, yt-dlp, ffmpeg, etc.).
+1. Install minimal Arch packages from `packages/pkglist-minimal.txt` (Hyprland, PipeWire, NetworkManager, Bluetooth, TLP, Yazi + LibreOffice/poppler previews, Neovim, Fish, fonts, Mesa/Vulkan).
 2. Build or install the high-performance `msui` binary and CLI utilities (`dl-stream`, `firefox-optimize`, `vconv`, `systemcontrol`) directly to `~/.local/bin/`.
 3. Configure `PATH` across `.bashrc`, `.bash_profile`, `.profile`, and `fish`.
-4. Deploy all desktop configurations (`~/.config/hypr`, `~/.config/msui`, `kitty`, `foot`, `fish`, `btop`, `aria2`, etc.) while creating safety backups of existing configurations.
-5. Deploy and enable `aria2.service` background RPC daemon on port 6800.
-6. Deploy wallpapers to `~/Pictures/Wallpapers/`.
-7. Set correct executable permissions on all desktop scripts.
+4. Symlink (`--symlink`) or copy all desktop configurations (`~/.config/hypr`, `~/.config/msui`, `yazi`, `fish`, `foot`, `kitty`, `gtk-3.0`, etc.) while creating safety backups of existing configurations.
+5. Deploy and enable `NetworkManager`, `bluetooth`, `tlp`, `ufw`, and user `aria2.service` on port 6800.
+6. Deploy wallpapers to `~/Pictures/Wallpapers/` and Lenovo conservation udev rule (when detected).
+7. Set executable permissions on all Hyprland and Yazi scripts.
 
 ---
 
@@ -88,11 +98,16 @@ The `install.sh` script supports modular flags if you only want to update specif
 
 | Command | Action |
 |---|---|
-| `./install.sh` or `./install.sh --all` | Complete end-to-end setup (packages, binary, configs, wallpapers) |
+| `./install.sh` or `./install.sh --all` | Complete end-to-end minimal Arch setup |
+| `./install.sh --symlink` | Symlink `~/.config/*` to `dotfiles/*` so edits stay tracked in git |
+| `./install.sh --aur` / `--aur-full` | Bootstrap `yay-bin`, AMD `vulkan-radeon`, and AUR packages |
+| `./install.sh --post-install` | Set Fish default shell, run `firefox-optimize`, optional WeChat setup |
+| `./install.sh --check` / `msui doctor` | Healthcheck for Wayland, services, dotfiles, and binaries |
+| `./install.sh --bundle [PATH]` | Build release binary & create an offline `.tar.zst` restore archive |
 | `./install.sh --bin-only` | Compiles/installs `msui` binary only to `~/.local/bin/msui` |
-| `./install.sh --configs-only` | Deploys desktop configs (`hypr`, `msui`, terminal, shell) |
-| `./install.sh --packages-minimal` | Installs only the essential minimal desktop packages |
-| `./install.sh --packages-full` | Restores the complete snapshot of all pacman packages |
+| `./install.sh --configs-only` | Deploys desktop configs (`hypr`, `msui`, `yazi`, terminal, shell) |
+| `./install.sh --packages-minimal` | Installs minimal desktop packages from `packages/pkglist-minimal.txt` |
+| `./install.sh --packages-full` | Restores the complete snapshot from `packages/pkglist-pacman.txt` |
 
 ---
 

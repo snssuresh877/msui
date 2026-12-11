@@ -8,5 +8,6 @@ ps_mem
 rate-mirrors-bin
 ttf-ms-fonts
 ttf-victor-mono
+xdg-desktop-portal-termfilechooser
 yay-bin
 zen-browser-bin

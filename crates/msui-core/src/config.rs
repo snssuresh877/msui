@@ -58,6 +58,8 @@ pub struct BarConfig {
     #[serde(default = "default_true")]
     pub show_clock: bool,
     #[serde(default = "default_true")]
+    pub show_weather: bool,
+    #[serde(default = "default_true")]
     pub show_reminders_badge: bool,
     #[serde(default = "default_true")]
     pub show_network: bool,
@@ -337,6 +339,7 @@ impl Default for BarConfig {
             show_active_window: true,
             show_media: true,
             show_clock: true,
+            show_weather: true,
             show_reminders_badge: true,
             show_network: true,
             show_audio: true,

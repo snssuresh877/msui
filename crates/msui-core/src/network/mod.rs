@@ -7,6 +7,7 @@ pub mod profiles;
 pub mod service;
 pub mod signals;
 pub mod types;
+pub mod vpn;
 pub mod wifi;
 
 pub use access_point::AccessPointParser;
@@ -25,4 +26,5 @@ pub use types::{
     DeviceState, DeviceType, InternetConnectivity, NetworkDevice, NetworkInfo, SavedProfile,
     WifiDetails, WifiNetwork, WifiSecurity,
 };
+pub use vpn::{VpnManager, VpnStatus, VpnTunnel};
 pub use wifi::WifiManager;

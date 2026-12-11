@@ -14,9 +14,9 @@ use std::time::Duration;
 use msui_bar::{Bar, BarMessage};
 use msui_core::ipc::{IpcCommand, IpcServer};
 use msui_core::{
-    AudioMonitor, BatteryMonitor, BrightnessMonitor, MsuiConfig, OsdKind, PolicyAction,
-    PolkitRequest, PowerPolicyEngine, PowerProfileManager, SystemMonitor, ThemeManager,
-    WallpaperManager,
+    AudioMonitor, BatteryMonitor, BrightnessMonitor, FocusModeManager, MsuiConfig, OsdKind,
+    PolicyAction, PolkitRequest, PowerPolicyEngine, PowerProfileManager, SystemMonitor,
+    ThemeManager, WallpaperManager,
 };
 use msui_launcher::{
     AppDrawer, AppDrawerMessage, AudioMenu, AudioMessage, BatteryMenu, BatteryMessage,
@@ -24,8 +24,9 @@ use msui_launcher::{
     ControlCenterMessage, DisplayMenu, DisplayMessage, KeybindsMenu, KeybindsMessage, Launcher,
     LauncherMessage, MediaMenu, MediaMessage, NotificationCenter, NotificationCenterMessage,
     OsdMessage, OsdWindow, PolkitDialog, PolkitDialogArgs, PolkitMessage, PowerMenu, PowerMessage,
-    ReminderMenu, ReminderMessage, SettingsMessage, SettingsPanel, StorageMenu, StorageMessage, ThemeMenu, ThemeMessage, ToastApp,
-    ToastMessage, WallpaperDaemon, WallpaperMessage, WallpaperMenu, WallpaperMenuMessage, WifiMenu,
+    ReminderMenu, ReminderMessage, SettingsMessage, SettingsPanel, StorageMenu, StorageMessage,
+    ThemeMenu, ThemeMessage, ToastApp, ToastMessage, VpnMenu, VpnMessage, WallpaperDaemon,
+    WallpaperMessage, WallpaperMenu, WallpaperMenuMessage, WeatherMenu, WeatherMessage, WifiMenu,
     WifiMessage,
 };
 use tokio::sync::broadcast;
@@ -52,6 +53,8 @@ pub enum ActiveModal {
     Polkit(PolkitDialog),
     Settings(SettingsPanel),
     Keybinds(KeybindsMenu),
+    Vpn(VpnMenu),
+    Weather(WeatherMenu),
 }
 
 impl ActiveModal {
@@ -76,6 +79,8 @@ impl ActiveModal {
             ActiveModal::Polkit(_) => "polkit",
             ActiveModal::Settings(_) => "settings",
             ActiveModal::Keybinds(_) => "keybinds",
+            ActiveModal::Vpn(_) => "vpn",
+            ActiveModal::Weather(_) => "weather",
         }
     }
 
@@ -100,6 +105,8 @@ impl ActiveModal {
             ActiveModal::Polkit(m) => m.should_close(),
             ActiveModal::Settings(m) => m.should_close(),
             ActiveModal::Keybinds(m) => m.should_close(),
+            ActiveModal::Vpn(m) => m.should_close(),
+            ActiveModal::Weather(m) => m.should_close(),
         }
     }
 
@@ -125,6 +132,8 @@ impl ActiveModal {
             ActiveModal::Polkit(m) => m.reset_should_close(),
             ActiveModal::Settings(m) => m.reset_should_close(),
             ActiveModal::Keybinds(m) => m.reset_should_close(),
+            ActiveModal::Vpn(m) => m.reset_should_close(),
+            ActiveModal::Weather(m) => m.reset_should_close(),
         }
     }
 }
@@ -150,6 +159,8 @@ pub enum ModalMessage {
     Polkit(PolkitMessage),
     Settings(SettingsMessage),
     Keybinds(KeybindsMessage),
+    Vpn(VpnMessage),
+    Weather(WeatherMessage),
 }
 
 #[to_layer_message(multi)]
@@ -422,6 +433,8 @@ impl UnifiedShell {
             "storage" | "disks" | "drives" => "storage",
             "settings" | "systemcontrol" | "control-panel" | "topbar" | "bar-settings" => "settings",
             "keybinds" | "cheatsheet" | "keys" | "hotkeys" => "keybinds",
+            "vpn" | "wireguard" | "protonvpn" => "vpn",
+            "weather" | "forecast" => "weather",
             _ => return Task::none(),
         };
 
@@ -488,7 +501,7 @@ impl UnifiedShell {
                     self.config.bar.height as i32 + 8
                 };
                 let (mid, open_task) = DaemonMessage::layershell_open(NewLayerShellSettings {
-                    size: LayerSize::px(400, 660),
+                    size: LayerSize::px(400, 750),
                     layer: Layer::Overlay,
                     anchor: Anchor::Top | Anchor::Right,
                     margin: Some(Margin {
@@ -791,6 +804,51 @@ impl UnifiedShell {
                 tasks.push(init_cmd.map(|m| DaemonMessage::Modal(ModalMessage::Keybinds(m))));
                 tasks.push(reset_cmd);
             }
+            "vpn" => {
+                let (mid, open_task) = DaemonMessage::layershell_open(NewLayerShellSettings {
+                    size: LayerSize::px(680, 520),
+                    layer: Layer::Overlay,
+                    anchor: Anchor::empty(),
+                    keyboard_interactivity: KeyboardInteractivity::Exclusive,
+                    output_option,
+                    blur_option,
+                    ..Default::default()
+                });
+                let (mut vpn, init_cmd) = VpnMenu::new_embedded();
+                let reset_cmd = vpn.reset().map(|m| DaemonMessage::Modal(ModalMessage::Vpn(m)));
+                self.modal_id = Some(mid);
+                self.active_modal = Some(ActiveModal::Vpn(vpn));
+                tasks.push(open_task);
+                tasks.push(init_cmd.map(|m| DaemonMessage::Modal(ModalMessage::Vpn(m))));
+                tasks.push(reset_cmd);
+            }
+            "weather" => {
+                let top_margin = if self.config.bar.is_modern() {
+                    (self.config.bar.height + self.config.bar.margin_top + 8) as i32
+                } else {
+                    self.config.bar.height as i32 + 8
+                };
+                let (mid, open_task) = DaemonMessage::layershell_open(NewLayerShellSettings {
+                    size: LayerSize::px(520, 460),
+                    layer: Layer::Overlay,
+                    anchor: Anchor::Top,
+                    margin: Some(Margin {
+                        top: top_margin,
+                        right: 0,
+                        bottom: 0,
+                        left: 0,
+                    }),
+                    keyboard_interactivity: KeyboardInteractivity::Exclusive,
+                    output_option,
+                    blur_option,
+                    ..Default::default()
+                });
+                let (weather, init_cmd) = WeatherMenu::new_embedded(self.config.clone());
+                self.modal_id = Some(mid);
+                self.active_modal = Some(ActiveModal::Weather(weather));
+                tasks.push(open_task);
+                tasks.push(init_cmd.map(|m| DaemonMessage::Modal(ModalMessage::Weather(m))));
+            }
             _ => {}
         }
 
@@ -842,6 +900,8 @@ impl UnifiedShell {
                 ActiveModal::Polkit(m) => m.subscription().map(|msg| DaemonMessage::Modal(ModalMessage::Polkit(msg))),
                 ActiveModal::Settings(m) => m.subscription().map(|msg| DaemonMessage::Modal(ModalMessage::Settings(msg))),
                 ActiveModal::Keybinds(m) => m.subscription().map(|msg| DaemonMessage::Modal(ModalMessage::Keybinds(msg))),
+                ActiveModal::Vpn(m) => m.subscription().map(|msg| DaemonMessage::Modal(ModalMessage::Vpn(msg))),
+                ActiveModal::Weather(m) => m.subscription().map(|msg| DaemonMessage::Modal(ModalMessage::Weather(msg))),
             }
         } else {
             iced::Subscription::none()
@@ -871,6 +931,7 @@ impl UnifiedShell {
                     BarMessage::OpenLauncher => return self.toggle_modal("launcher"),
                     BarMessage::OpenPowerMenu => return self.toggle_modal("power"),
                     BarMessage::OpenControlCenter => return self.toggle_modal("control"),
+                    BarMessage::OpenWeather => return self.toggle_modal("weather"),
                     BarMessage::OpenSettings => return self.toggle_modal("settings"),
                     BarMessage::OpenClipboard => return self.toggle_modal("clipboard"),
                     BarMessage::OpenNotifications => return self.toggle_modal("notifications"),
@@ -1089,6 +1150,16 @@ impl UnifiedShell {
                     (ModalMessage::Keybinds(m), Some(ActiveModal::Keybinds(inst))) => {
                         inst.update(m).map(|x| DaemonMessage::Modal(ModalMessage::Keybinds(x)))
                     }
+                    (ModalMessage::Vpn(m), Some(ActiveModal::Vpn(inst))) => {
+                        inst.update(m).map(|x| DaemonMessage::Modal(ModalMessage::Vpn(x)))
+                    }
+                    (ModalMessage::Weather(m), Some(ActiveModal::Weather(inst))) => {
+                        let cmd = inst.update(m).map(|x| DaemonMessage::Modal(ModalMessage::Weather(x)));
+                        if inst.take_open_control_requested() {
+                            return Task::batch([cmd, self.toggle_modal("control")]);
+                        }
+                        cmd
+                    }
                     _ => Task::none(),
                 };
 
@@ -1195,6 +1266,8 @@ impl UnifiedShell {
                             "storage" | "disks" | "drives" => "storage",
                             "settings" | "systemcontrol" | "control-panel" | "topbar" | "bar-settings" => "settings",
                             "keybinds" | "cheatsheet" | "keys" | "hotkeys" => "keybinds",
+                            "vpn" | "wireguard" | "protonvpn" => "vpn",
+                            "weather" | "forecast" => "weather",
                             other => other,
                         };
                         if let Some(ActiveModal::ControlCenter(_)) = &mut self.active_modal
@@ -1469,8 +1542,10 @@ impl UnifiedShell {
                 for action in actions {
                     match action {
                         PolicyAction::SetProfile(prof) => {
-                            tracing::info!("msUI Power Policy: switched profile to {:?}", prof);
-                            PowerProfileManager::set_profile(prof);
+                            if !FocusModeManager::is_active() {
+                                tracing::info!("msUI Power Policy: switched profile to {:?}", prof);
+                                PowerProfileManager::set_profile(prof);
+                            }
                         }
                         PolicyAction::NotifyLowBattery { percent, is_critical } => {
                             let summary = if is_critical {
@@ -1548,6 +1623,8 @@ impl UnifiedShell {
                     ActiveModal::Polkit(m) => m.view().map(|x| DaemonMessage::Modal(ModalMessage::Polkit(x))),
                     ActiveModal::Settings(m) => m.view().map(|x| DaemonMessage::Modal(ModalMessage::Settings(x))),
                     ActiveModal::Keybinds(m) => m.view().map(|x| DaemonMessage::Modal(ModalMessage::Keybinds(x))),
+                    ActiveModal::Vpn(m) => m.view().map(|x| DaemonMessage::Modal(ModalMessage::Vpn(x))),
+                    ActiveModal::Weather(m) => m.view().map(|x| DaemonMessage::Modal(ModalMessage::Weather(x))),
                 }
             } else {
                 container(space()).width(Length::Shrink).height(Length::Shrink).into()

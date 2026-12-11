@@ -30,6 +30,18 @@ pub struct AudioDevice {
     pub icon: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AudioStream {
+    pub index: u32,
+    pub app_name: String,
+    pub media_name: String,
+    pub binary: String,
+    pub sink_id: Option<u32>,
+    pub volume_percent: u8,
+    pub is_muted: bool,
+    pub icon: String,
+}
+
 static AUDIO_CACHE: Mutex<Option<(Instant, AudioInfo)>> = Mutex::new(None);
 static IS_FETCHING_AUDIO: AtomicBool = AtomicBool::new(false);
 
@@ -453,6 +465,117 @@ impl AudioMonitor {
     pub fn toggle_source_mute(name: &str) {
         run_pactl(&["set-source-mute", name, "toggle"]);
     }
+
+    /// List active per-application playback streams (`sink-inputs`).
+    pub fn list_streams() -> Vec<AudioStream> {
+        let output = Command::new("pactl")
+            .args(["-f", "json", "list", "sink-inputs"])
+            .output();
+
+        match output {
+            Ok(out) if out.status.success() => {
+                let json_str = String::from_utf8_lossy(&out.stdout);
+                Self::parse_streams_from_json(&json_str)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Parse `pactl -f json list sink-inputs` output into structured app streams.
+    pub fn parse_streams_from_json(json_str: &str) -> Vec<AudioStream> {
+        let mut streams = Vec::new();
+        let Ok(val) = serde_json::from_str::<serde_json::Value>(json_str) else {
+            return streams;
+        };
+        let Some(items) = val.as_array() else {
+            return streams;
+        };
+
+        for item in items {
+            let Some(index) = item.get("index").and_then(|v| v.as_u64()) else {
+                continue;
+            };
+            let sink_id = item.get("sink").and_then(|v| v.as_u64()).map(|v| v as u32);
+            let is_muted = item.get("mute").and_then(|v| v.as_bool()).unwrap_or(false);
+            let volume_percent = Self::extract_volume(item.get("volume"));
+            let props = item.get("properties");
+
+            let prop_str = |key: &str| -> String {
+                props
+                    .and_then(|p| p.get(key))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .trim()
+                    .to_string()
+            };
+
+            let app_name = {
+                let a = prop_str("application.name");
+                if !a.is_empty() {
+                    a
+                } else {
+                    let n = prop_str("node.name");
+                    if !n.is_empty() { n } else { format!("Stream #{}", index) }
+                }
+            };
+            let raw_media = prop_str("media.name");
+            let media_name = if raw_media.eq_ignore_ascii_case(&app_name) {
+                String::new()
+            } else {
+                raw_media
+            };
+            let binary = prop_str("application.process.binary");
+            let icon = Self::determine_stream_icon(&app_name, &binary).to_string();
+
+            streams.push(AudioStream {
+                index: index as u32,
+                app_name,
+                media_name,
+                binary,
+                sink_id,
+                volume_percent,
+                is_muted,
+                icon,
+            });
+        }
+
+        streams
+    }
+
+    fn determine_stream_icon(app_name: &str, binary: &str) -> &'static str {
+        let key = format!("{app_name} {binary}").to_lowercase();
+        if key.contains("firefox") || key.contains("zen") {
+            "󰈹"
+        } else if key.contains("chromium") || key.contains("chrome") || key.contains("brave") {
+            ""
+        } else if key.contains("wechat") || key.contains("weixin") {
+            "󰘑"
+        } else if key.contains("spotify") {
+            ""
+        } else if key.contains("mpv") || key.contains("vlc") {
+            "󰐹"
+        } else if key.contains("discord") || key.contains("telegram") {
+            "󰙯"
+        } else {
+            "󰎆"
+        }
+    }
+
+    pub fn set_stream_volume(index: u32, percent: u8) {
+        let idx = index.to_string();
+        let pct = format!("{}%", percent.min(150));
+        run_pactl(&["set-sink-input-volume", &idx, &pct]);
+    }
+
+    pub fn toggle_stream_mute(index: u32) {
+        let idx = index.to_string();
+        run_pactl(&["set-sink-input-mute", &idx, "toggle"]);
+    }
+
+    pub fn move_stream_sink(index: u32, sink_name: &str) {
+        let idx = index.to_string();
+        run_pactl(&["move-sink-input", &idx, sink_name]);
+    }
 }
 
 fn run_pactl(args: &[&str]) {
@@ -460,5 +583,51 @@ fn run_pactl(args: &[&str]) {
         std::thread::spawn(move || {
             let _ = child.wait();
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_streams_from_json() {
+        let sample = r#"[
+            {
+                "index": 42,
+                "sink": 55,
+                "mute": false,
+                "volume": { "front-left": { "value_percent": "75%" } },
+                "properties": {
+                    "application.name": "Firefox",
+                    "media.name": "YouTube Music",
+                    "application.process.binary": "firefox"
+                }
+            },
+            {
+                "index": 43,
+                "sink": 55,
+                "mute": true,
+                "volume": { "mono": { "value_percent": "40%" } },
+                "properties": {
+                    "application.name": "WeChat",
+                    "media.name": "WeChat",
+                    "application.process.binary": "wechat"
+                }
+            }
+        ]"#;
+        let streams = AudioMonitor::parse_streams_from_json(sample);
+        assert_eq!(streams.len(), 2);
+        assert_eq!(streams[0].index, 42);
+        assert_eq!(streams[0].app_name, "Firefox");
+        assert_eq!(streams[0].media_name, "YouTube Music");
+        assert_eq!(streams[0].volume_percent, 75);
+        assert!(!streams[0].is_muted);
+        assert_eq!(streams[0].icon, "󰈹");
+
+        assert_eq!(streams[1].app_name, "WeChat");
+        assert!(streams[1].media_name.is_empty());
+        assert!(streams[1].is_muted);
+        assert_eq!(streams[1].icon, "󰘑");
     }
 }

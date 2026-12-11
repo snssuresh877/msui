@@ -167,6 +167,22 @@ hl.window_rule({
 	opacity = "0.98 override 0.95 override 1.0 override",
 })
 
+-- Yazi Portal File Chooser (Open / Save dialog via xdg-desktop-portal-termfilechooser)
+hl.window_rule({
+	match = {
+		class = "^yazi_filechooser$",
+	},
+
+	float = true,
+	center = true,
+	size = {
+		1080,
+		680,
+	},
+	rounding = 14,
+	opacity = "0.97 override 0.95 override 1.0 override",
+})
+
 -- Hyprland Blur Settings Modal (Translucent to preview blur effects live)
 hl.window_rule({
 	match = {

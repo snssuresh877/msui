@@ -11,6 +11,7 @@ status is-interactive || exit
 # 🌐 ENVIRONMENT & DEFAULT TOOLS
 # =========================================================
 
+set -g fish_greeting
 set -gx EDITOR nvim
 set -gx VISUAL nvim
 set -gx LESS '-R -F -X'
