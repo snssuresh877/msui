@@ -135,7 +135,30 @@ impl WeatherManager {
         }
     }
 
+    /// Resolve geolocation from user config overrides, cached IP geo, ipwho.is, or ipapi.co.
+    fn resolve_geo_from_config(gui: &crate::config::GuiConfig) -> Option<GeoLocation> {
+        if let (Some(lat), Some(lon)) = (gui.weather_lat, gui.weather_lon) {
+            let city = if gui.weather_city.trim().is_empty() {
+                "Custom".to_string()
+            } else {
+                gui.weather_city.trim().to_string()
+            };
+            return Some(GeoLocation {
+                city,
+                latitude: lat,
+                longitude: lon,
+                fetched_epoch_secs: Self::now_secs(),
+            });
+        }
+        None
+    }
+
     fn resolve_geo() -> GeoLocation {
+        let cfg = crate::config::MsuiConfig::load_or_default();
+        if let Some(custom) = Self::resolve_geo_from_config(&cfg.gui) {
+            return custom;
+        }
+
         if let Some(path) = Self::geo_cache_path()
             && let Ok(raw) = fs::read_to_string(&path)
             && let Ok(geo) = serde_json::from_str::<GeoLocation>(&raw)
@@ -143,6 +166,8 @@ impl WeatherManager {
         {
             return geo;
         }
+
+        let mut resolved: Option<GeoLocation> = None;
 
         if let Some(raw) = Self::curl_json("https://ipwho.is/")
             && let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw)
@@ -158,12 +183,38 @@ impl WeatherManager {
                 .filter(|s| !s.is_empty())
                 .unwrap_or("Local")
                 .to_string();
-            let geo = GeoLocation {
+            resolved = Some(GeoLocation {
                 city,
                 latitude: lat,
                 longitude: lon,
                 fetched_epoch_secs: Self::now_secs(),
-            };
+            });
+        }
+
+        // Secondary IP geolocation fallback if ipwho.is rate-limits or is unreachable.
+        if resolved.is_none()
+            && let Some(raw) = Self::curl_json("https://ipapi.co/json/")
+            && let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw)
+            && let (Some(lat), Some(lon)) = (
+                val.get("latitude").and_then(|v| v.as_f64()),
+                val.get("longitude").and_then(|v| v.as_f64()),
+            )
+        {
+            let city = val
+                .get("city")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("Local")
+                .to_string();
+            resolved = Some(GeoLocation {
+                city,
+                latitude: lat,
+                longitude: lon,
+                fetched_epoch_secs: Self::now_secs(),
+            });
+        }
+
+        if let Some(geo) = resolved {
             if let Some(path) = Self::geo_cache_path() {
                 if let Some(parent) = path.parent() {
                     let _ = fs::create_dir_all(parent);
@@ -175,7 +226,7 @@ impl WeatherManager {
             return geo;
         }
 
-        // Safe fallback (New Delhi) if offline/geo API blocked
+        // Safe fallback if offline or geo APIs are blocked
         GeoLocation {
             city: "Local".into(),
             latitude: 28.6139,
@@ -311,6 +362,20 @@ mod tests {
     fn test_format_temp_units() {
         assert_eq!(WeatherManager::format_temp(25.0, "celsius"), "25°C");
         assert_eq!(WeatherManager::format_temp(25.0, "fahrenheit"), "77°F");
+    }
+
+    #[test]
+    fn test_resolve_geo_from_config() {
+        let mut gui = crate::config::GuiConfig::default();
+        assert!(WeatherManager::resolve_geo_from_config(&gui).is_none());
+
+        gui.weather_city = "Kathmandu".into();
+        gui.weather_lat = Some(27.7172);
+        gui.weather_lon = Some(85.3240);
+        let geo = WeatherManager::resolve_geo_from_config(&gui).unwrap();
+        assert_eq!(geo.city, "Kathmandu");
+        assert!((geo.latitude - 27.7172).abs() < 1e-4);
+        assert!((geo.longitude - 85.3240).abs() < 1e-4);
     }
 
     #[test]

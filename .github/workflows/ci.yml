@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system build and validation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwayland-dev \
+            libxkbcommon-dev \
+            pkg-config \
+            libssl-dev \
+            lua5.4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Validate shell scripts
+        run: |
+          bash -n install.sh
+          bash -n dotfiles/yazi/scripts/batch_media.sh
+          bash -n dotfiles/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh
+          bash -n dotfiles/ufw/setup-firewall.sh
+
+      - name: Validate TOML and Python configs
+        run: |
+          python3 - <<'PY'
+          import pathlib, tomllib
+          for p in [
+              "Cargo.toml",
+              "config/msui.toml",
+              "dotfiles/msui/msui.toml",
+              "dotfiles/yazi/yazi.toml",
+              "dotfiles/yazi/keymap.toml",
+          ]:
+              with open(p, "rb") as f:
+                  tomllib.load(f)
+              print("TOML OK:", p)
+          PY
+          python3 -m py_compile dotfiles/yazi/plugins/open-with.yazi/open_with.py
+
+      - name: Validate Lua syntax
+        run: |
+          for f in dotfiles/hypr/*.lua dotfiles/hypr/modules/*.lua; do
+            luac -p "$f"
+            echo "Lua OK: $f"
+          done
+
+      - name: Run locked workspace unit tests
+        run: cargo test --locked --workspace
+
+      - name: Check locked release build compiles
+        run: cargo check --locked --workspace --release

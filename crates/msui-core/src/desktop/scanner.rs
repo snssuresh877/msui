@@ -204,12 +204,11 @@ fn get_icon_path_from_xdgicon(iconname: &str) -> Option<PathBuf> {
         .unwrap_or(iconname);
 
     // 2. Direct Flatpak exports & installed app directories check
-    let flatpak_roots = [
-        "/var/lib/flatpak/exports/share",
-        "/home/m/.local/share/flatpak/exports/share",
-    ];
-    for root in flatpak_roots {
-        let base = PathBuf::from(root);
+    let mut flatpak_roots = vec![PathBuf::from("/var/lib/flatpak/exports/share")];
+    if let Ok(home) = std::env::var("HOME") {
+        flatpak_roots.push(PathBuf::from(home).join(".local/share/flatpak/exports/share"));
+    }
+    for base in flatpak_roots {
         for sz in ICONS_SIZE {
             let p_png = base.join(format!("icons/hicolor/{sz}/apps/{clean}.png"));
             if p_png.exists() {
@@ -437,6 +436,12 @@ mod tests {
 
     #[test]
     fn test_scan_wechat() {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let has_wechat = std::path::Path::new("/var/lib/flatpak/exports/share/applications/com.tencent.WeChat.desktop").exists()
+            || (!home.is_empty() && std::path::Path::new(&format!("{home}/.local/share/applications/com.tencent.WeChat.desktop")).exists());
+        if !has_wechat {
+            return;
+        }
         let apps = scan_desktop_apps();
         let wechat = apps.iter().find(|a| a.name.to_lowercase().contains("wechat") || a.id.to_lowercase().contains("wechat"));
         println!("WeChat found in scan_desktop_apps: {:?}", wechat);
@@ -460,6 +465,12 @@ mod tests {
 
     #[test]
     fn test_scan_antigravity() {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let has_agy = std::path::Path::new("/usr/share/applications/antigravity.desktop").exists()
+            || (!home.is_empty() && std::path::Path::new(&format!("{home}/.local/share/applications/antigravity.desktop")).exists());
+        if !has_agy {
+            return;
+        }
         let apps = scan_desktop_apps();
         let antigravity = apps.iter().find(|a| a.name.to_lowercase().contains("antigravity") || a.id.to_lowercase().contains("antigravity"));
         println!("Antigravity found in scan_desktop_apps: {:?}", antigravity);
@@ -468,8 +479,9 @@ mod tests {
 
     #[test]
     fn test_scan_flux() {
+        let home = std::env::var("HOME").unwrap_or_default();
         let has_flux = std::path::Path::new("/usr/share/applications/flux.desktop").exists()
-            || std::path::Path::new("/home/m/.local/share/applications/flux.desktop").exists();
+            || (!home.is_empty() && std::path::Path::new(&format!("{home}/.local/share/applications/flux.desktop")).exists());
         if !has_flux {
             return;
         }

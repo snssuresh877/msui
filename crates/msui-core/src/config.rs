@@ -223,6 +223,15 @@ pub struct GuiConfig {
     /// Weather temperature unit: "celsius" or "fahrenheit" (default: "celsius")
     #[serde(default = "default_gui_weather_unit")]
     pub weather_unit: String,
+    /// Optional fixed weather city label (bypasses IP geolocation when lat/lon are set)
+    #[serde(default)]
+    pub weather_city: String,
+    /// Optional fixed latitude for Open-Meteo weather
+    #[serde(default)]
+    pub weather_lat: Option<f64>,
+    /// Optional fixed longitude for Open-Meteo weather
+    #[serde(default)]
+    pub weather_lon: Option<f64>,
 }
 
 fn default_gui_background() -> String { "#121218".into() }
@@ -251,6 +260,9 @@ impl Default for GuiConfig {
             font_family: default_gui_font_family(),
             animation_speed: default_gui_animation_speed(),
             weather_unit: default_gui_weather_unit(),
+            weather_city: String::new(),
+            weather_lat: None,
+            weather_lon: None,
         }
     }
 }

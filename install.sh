@@ -116,7 +116,7 @@ install_msui_binary() {
       error "Cargo not found! Please install Rust (rustup or rust package)."
       exit 1
     fi
-    (cd "$SCRIPT_DIR" && cargo build --release)
+    (cd "$SCRIPT_DIR" && cargo build --release --locked)
     binary_path="$SCRIPT_DIR/target/release/msui"
   fi
 
@@ -367,8 +367,8 @@ enable_system_services() {
     return 0
   fi
 
-  info "Enabling essential system services (NetworkManager, Bluetooth, TLP)..."
-  for svc in NetworkManager.service bluetooth.service tlp.service; do
+  info "Enabling essential system services (NetworkManager, Bluetooth, TLP, Pacman Cache Trim)..."
+  for svc in NetworkManager.service bluetooth.service tlp.service paccache.timer; do
     if systemctl list-unit-files "$svc" >/dev/null 2>&1; then
       if ! systemctl is-enabled "$svc" >/dev/null 2>&1; then
         sudo systemctl enable --now "$svc" 2>/dev/null || warn "Could not enable $svc automatically."
@@ -458,6 +458,12 @@ run_post_install() {
     firefox-optimize || warn "firefox-optimize skipped (launch Firefox once first if no profile exists yet)."
   fi
 
+  local power_script="$HOME/.config/hypr/scripts/system/optimize-power.sh"
+  if [[ -f "$power_script" ]] && compgen -G "/sys/class/power_supply/BAT*" >/dev/null; then
+    info "Applying laptop TLP / power optimization rules..."
+    sudo bash "$power_script" || warn "Power optimization skipped."
+  fi
+
   local wechat_script="$HOME/.config/hypr/scripts/apps/wechat-setup.sh"
   if [[ -f "$wechat_script" ]]; then
     read -r -p "Install/configure Flatpak WeChat with Wayland & share permissions? [y/N] " ans
@@ -519,7 +525,7 @@ create_offline_bundle() {
 
   if [[ ! -f "$SCRIPT_DIR/target/release/msui" ]]; then
     info "Building release binary before creating offline bundle..."
-    (cd "$SCRIPT_DIR" && cargo build --release)
+    (cd "$SCRIPT_DIR" && cargo build --release --locked)
   fi
 
   mkdir -p "$SCRIPT_DIR/bin"

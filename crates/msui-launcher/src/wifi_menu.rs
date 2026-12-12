@@ -375,10 +375,9 @@ impl WifiMenu {
             Message::LaunchTui => {
                 return Command::perform(
                     async {
-                        let _ = tokio::process::Command::new(
-                            "/home/m/.config/hypr/scripts/ui/open_wifi_tui.sh",
-                        )
-                        .spawn();
+                        let home = std::env::var("HOME").unwrap_or_else(|_| "/home/m".into());
+                        let script = format!("{home}/.config/hypr/scripts/ui/open_wifi_tui.sh");
+                        let _ = tokio::process::Command::new(script).spawn();
                     },
                     |_| Message::Close,
                 );
