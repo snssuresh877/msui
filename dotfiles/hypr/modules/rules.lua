@@ -151,7 +151,7 @@ hl.window_rule({
 	opacity = "0.98 override 0.95 override 1.0 override",
 })
 
--- System Controls Floating Modals (wiremix, bluetui, transcode)
+-- System Controls Floating Modals (wiremix, bluetui, transcode, cleanup)
 hl.window_rule({
 	match = {
 		class = "^(wiremix_float|bluetui_float|transcode_float)$",
@@ -162,6 +162,21 @@ hl.window_rule({
 	size = {
 		680,
 		460,
+	},
+	rounding = 14,
+	opacity = "0.98 override 0.95 override 1.0 override",
+})
+
+hl.window_rule({
+	match = {
+		class = "^system_clean_float$",
+	},
+
+	float = true,
+	center = true,
+	size = {
+		780,
+		560,
 	},
 	rounding = 14,
 	opacity = "0.98 override 0.95 override 1.0 override",

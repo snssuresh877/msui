@@ -135,6 +135,7 @@ alias glog='git log --oneline --graph --decorate'
 
 alias update='sudo pacman -Syu; and flatpak update -y'
 alias clean-cache='sudo paccache -rk2'
+alias cleanup='$HOME/.config/hypr/scripts/system/clean.sh'
 alias backup='sudo timeshift --create --comments "manual backup" --tags D'
 
 alias cpu='htop'

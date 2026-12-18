@@ -1,18 +1,39 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
+PAUSE_ON_EXIT=0
+for arg in "$@"; do
+  case "$arg" in
+    --pause) PAUSE_ON_EXIT=1 ;;
+  esac
+done
 
 echo "======================================="
 echo "   Arch Linux System Cleanup Script"
 echo "======================================="
 
-# 1. Pacman cache (FULL CLEAN)
+if ! sudo -v; then
+  echo ""
+  echo "✖ Authentication failed or temporarily locked by pam_faillock."
+  echo "  Wait ~10 minutes from the last failed attempt (or run 'faillock --user $USER' to check)."
+  if [ "$PAUSE_ON_EXIT" -eq 1 ]; then
+    echo ""
+    read -r -p "Press Enter to close..." _
+  fi
+  exit 1
+fi
+
+# 1. Pacman cache (clean stale partial download dirs first, then FULL CLEAN)
 echo "▶ Cleaning pacman cache..."
+if [ ! -e /var/lib/pacman/db.lck ]; then
+  sudo find /var/cache/pacman/pkg -maxdepth 1 -type d -name 'download-*' -exec rm -rf {} + 2>/dev/null || true
+fi
 sudo pacman -Sc --noconfirm
 
 # 2. Remove orphan packages
 echo "▶ Removing orphan packages..."
-orphans=$(pacman -Qtdq)
-if [ -n "$orphans" ]; then
-  sudo pacman -Rns --noconfirm $orphans
+mapfile -t orphans < <(pacman -Qtdq 2>/dev/null || true)
+if [ "${#orphans[@]}" -gt 0 ]; then
+  sudo pacman -Rns --noconfirm "${orphans[@]}"
 else
   echo "✔ No orphan packages found"
 fi
@@ -52,3 +73,8 @@ fc-cache -rv >/dev/null 2>&1
 echo "======================================="
 echo "   Cleanup completed successfully ✅"
 echo "======================================="
+
+if [ "$PAUSE_ON_EXIT" -eq 1 ]; then
+  echo ""
+  read -r -p "Press Enter to close..." _
+fi

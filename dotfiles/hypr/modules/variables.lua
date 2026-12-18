@@ -235,7 +235,7 @@ System = {
 
 	update = "$HOME/.config/hypr/scripts/system/system.sh",
 
-	clean = "$HOME/.config/hypr/scripts/system/clean.sh",
+	clean = "foot --app-id=system_clean_float -T 'System Cleanup' -e bash -lc '$HOME/.config/hypr/scripts/system/clean.sh --pause'",
 
 	memory = "$HOME/.config/hypr/scripts/system/optimize-memory.sh",
 
