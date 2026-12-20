@@ -1,0 +1,260 @@
+# =========================================================
+# 🦅 Yazi Theme — Zenith Obsidian & Midnight Violet
+# Palette matches Foot (foot.ini) & msUI Midnight (#a875ff / #9333ea)
+# =========================================================
+#:schema https://yazi-rs.github.io/schemas/theme.json
+
+[app]
+overall = {}
+
+# : Manager {{{
+
+[mgr]
+cwd = { fg = "#c084fc", bold = true }
+
+# Find
+find_keyword  = { fg = "#0e0f14", bg = "#ffb454", bold = true }
+find_position = { fg = "#38bdf8", bg = "reset", bold = true, italic = true }
+
+# Symlink
+symlink_target = { fg = "#7f849c", italic = true }
+
+# Marker
+marker_copied   = { fg = "#3ddc84", bg = "#3ddc84" }
+marker_cut      = { fg = "#ff5c6c", bg = "#ff5c6c" }
+marker_marked   = { fg = "#38bdf8", bg = "#38bdf8" }
+marker_selected = { fg = "#ffb454", bg = "#ffb454" }
+marker_symbol   = "┃"
+
+# Count
+count_copied   = { fg = "#0e0f14", bg = "#3ddc84", bold = true }
+count_cut      = { fg = "#0e0f14", bg = "#ff5c6c", bold = true }
+count_selected = { fg = "#0e0f14", bg = "#a875ff", bold = true }
+
+# Border
+border_symbol = "│"
+border_style  = { fg = "#2a2c3d" }
+
+# Highlighting
+syntect_theme = ""
+
+# : }}}
+
+
+# : Tabs {{{
+
+[tabs]
+active   = { fg = "#0e0f14", bg = "#a875ff", bold = true }
+inactive = { fg = "#a6accd", bg = "#1c1e2b" }
+
+sep_inner = { open = "", close = "" }
+sep_outer = { open = "", close = "" }
+
+# : }}}
+
+
+# : Mode {{{
+
+[mode]
+normal_main = { fg = "#0e0f14", bg = "#a875ff", bold = true }
+normal_alt  = { fg = "#e1b6ff", bg = "#232536" }
+
+select_main = { fg = "#0e0f14", bg = "#38bdf8", bold = true }
+select_alt  = { fg = "#38bdf8", bg = "#232536" }
+
+unset_main = { fg = "#0e0f14", bg = "#ff5c6c", bold = true }
+unset_alt  = { fg = "#ff5c6c", bg = "#232536" }
+
+# : }}}
+
+
+# : Indicator of hovered file {{{
+
+[indicator]
+parent  = { bg = "#1b1d2a", bold = true }
+current = { bg = "#2b2440", bold = true }
+preview = { bg = "#1b1d2a", bold = true }
+padding = { open = " ", close = " " }
+
+# : }}}
+
+
+# : Status bar {{{
+
+[status]
+overall   = { fg = "#a6accd", bg = "#141620" }
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+
+# Permissions
+perm_sep   = { fg = "#565b73" }
+perm_type  = { fg = "#3ddc84" }
+perm_read  = { fg = "#ffb454" }
+perm_write = { fg = "#ff5c6c" }
+perm_exec  = { fg = "#38bdf8" }
+
+# Progress
+progress_label  = { fg = "#f2eeff", bold = true }
+progress_normal = { fg = "#a875ff", bg = "#1c1e2b" }
+progress_error  = { fg = "#0e0f14", bg = "#ff5c6c" }
+
+# : }}}
+
+
+# : Which {{{
+
+[which]
+border          = { fg = "#a875ff" }
+cols            = 3
+mask            = { bg = "#0e0f14" }
+cand            = { fg = "#38bdf8", bold = true }
+rest            = { fg = "#6e738d" }
+desc            = { fg = "#e1b6ff" }
+separator       = "  "
+separator_style = { fg = "#44485c" }
+
+# : }}}
+
+
+# : Confirmation {{{
+
+[confirm]
+border     = { fg = "#a875ff" }
+title      = { fg = "#e1b6ff", bold = true }
+body       = { fg = "#f2eeff" }
+list       = { fg = "#a6accd" }
+btn_yes    = { fg = "#0e0f14", bg = "#a875ff", bold = true }
+btn_no     = { fg = "#a6accd", bg = "#232536" }
+btn_labels = [ "  [Y]es  ", "  (N)o  " ]
+
+# : }}}
+
+
+# : Spotter {{{
+
+[spot]
+border   = { fg = "#a875ff" }
+title    = { fg = "#e1b6ff", bold = true }
+tbl_col  = { fg = "#38bdf8", bold = true }
+tbl_cell = { fg = "#f2eeff", bg = "#2b2440", bold = true }
+
+# : }}}
+
+
+# : Notification {{{
+
+[notify]
+title_info  = { fg = "#3ddc84", bold = true }
+title_warn  = { fg = "#ffb454", bold = true }
+title_error = { fg = "#ff5c6c", bold = true }
+
+icon_info  = ""
+icon_warn  = ""
+icon_error = ""
+
+# : }}}
+
+
+# : Picker {{{
+
+[pick]
+border   = { fg = "#a875ff" }
+active   = { fg = "#e1b6ff", bg = "#2b2440", bold = true }
+inactive = { fg = "#a6accd" }
+
+# : }}}
+
+
+# : Input {{{
+
+[input]
+border   = { fg = "#a875ff" }
+title    = { fg = "#e1b6ff", bold = true }
+value    = { fg = "#f2eeff" }
+selected = { bg = "#2b2440", bold = true }
+
+# : }}}
+
+
+# : Completion {{{
+
+[cmp]
+border   = { fg = "#a875ff" }
+active   = { fg = "#f2eeff", bg = "#2b2440", bold = true }
+inactive = { fg = "#a6accd" }
+
+icon_file    = ""
+icon_folder  = ""
+icon_command = ""
+
+# : }}}
+
+
+# : Task manager {{{
+
+[tasks]
+border  = { fg = "#a875ff" }
+title   = { fg = "#e1b6ff", bold = true }
+hovered = { fg = "#f2eeff", bg = "#2b2440", bold = true }
+
+# : }}}
+
+
+# : Help menu {{{
+
+[help]
+border  = { fg = "#a875ff" }
+chord   = { fg = "#38bdf8", bold = true }
+action  = { fg = "#f2eeff" }
+hovered = { fg = "#f2eeff", bg = "#2b2440", bold = true }
+
+# : }}}
+
+
+# : File-specific styles {{{
+
+[filetype]
+rules = [
+	# Images
+	{ mime = "**/image/*", fg = "#ffb454" },
+	# Media (Audio / Video)
+	{ mime = "**/{audio,video}/*", fg = "#c084fc" },
+	# Archives
+	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "#ff5c6c" },
+	# Documents & PDFs
+	{ mime = "**/application/{pdf,doc,rtf,vnd.openxmlformats-officedocument.*,vnd.oasis.opendocument.*}", fg = "#38bdf8" },
+	# Virtual file system
+	{ mime = "vfs/{absent,stale}", fg = "#565b73" },
+	# Special files
+	{ url = "*", is = "orphan", fg = "#f2eeff", bg = "#ff5c6c" },
+	{ url = "*", is = "exec",   fg = "#3ddc84" },
+	# Dummy
+	{ url = "*", is = "dummy",  fg = "#f2eeff", bg = "#ff5c6c" },
+	{ url = "*/", is = "dummy", fg = "#f2eeff", bg = "#ff5c6c" },
+	# Folders
+	{ url = "*/", fg = "#9db4ff", bold = true },
+]
+
+# : }}}
+
+
+# : Git plugin signs & colors {{{
+
+[git]
+ignored   = { fg = "#565b73" }
+untracked = { fg = "#c084fc" }
+unstaged  = { fg = "#ffb454" }
+staged    = { fg = "#3ddc84" }
+added     = { fg = "#3ddc84" }
+deleted   = { fg = "#ff5c6c" }
+updated   = { fg = "#38bdf8" }
+
+ignored_sign   = " "
+untracked_sign = "? "
+unstaged_sign  = " "
+staged_sign    = " "
+added_sign     = " "
+deleted_sign   = " "
+updated_sign   = " "
+
+# : }}}

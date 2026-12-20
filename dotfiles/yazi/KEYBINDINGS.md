@@ -58,7 +58,7 @@ These custom bindings are defined in [`keymap.toml`](file:///home/m/Projects/msu
 | `g d` | Jump to Downloads directory (`~/Downloads`) |
 | `g D` | Jump to Documents directory (`~/Documents`) |
 | `g P` | Jump to Pictures directory (`~/Pictures`) |
-| `g T` | Open Trash Bin (`trash://`) to restore or empty deleted files |
+| `g T` | Jump to Trash folder (`~/.local/share/Trash/files`) |
 | `g <Space>` | Interactive jump prompt (type directory path) |
 | `z` | Jump via **zoxide** (fuzzy jump to recent directories) |
 | `Z` | Jump via **fzf** |
@@ -118,7 +118,7 @@ Configured file opener associations from `yazi.toml`:
 * **Illustrator (`.ai`)**: `inkscape`, `evince`, `krita`
 * **PDFs**: `evince`
 * **Code / Configs**: `nvim`
-* **Reveal in GUI**: `thunar`
+* **Open / Choose App**: `xdg-open` (`o`), interactive menu (`O`), or fuzzy `open-with` picker (`<C-o>`)
 
 ---
 
