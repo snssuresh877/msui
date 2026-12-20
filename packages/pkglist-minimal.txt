@@ -85,7 +85,7 @@ ttf-jetbrains-mono-nerd
 papirus-icon-theme
 qt5-wayland
 qt6-wayland
-thunar
+# thunar (optional GUI file manager; configs preserved in dotfiles/Thunar/)
 imv
 mpv
 loupe

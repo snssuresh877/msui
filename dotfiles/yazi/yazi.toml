@@ -46,9 +46,6 @@ pdf = [
 open = [
     { run = 'xdg-open %s', desc = "Open with System Default", orphan = true },
 ]
-thunar = [
-    { run = 'thunar --window %s1', desc = "Reveal in Thunar", orphan = true },
-]
 vector = [
     { run = 'inkscape %s', desc = "Edit in Inkscape", orphan = true },
 ]
@@ -79,44 +76,44 @@ choose = [
 # =========================================================
 [open]
 prepend_rules = [
-    # Directories: Enter enters folder; Shift+O lets you open in Neovim, Antigravity, Thunar, or choose an app
-    { url = "*/", use = [ "edit", "antigravity", "thunar", "open", "choose" ] },
+    # Directories: Enter enters folder; Shift+O lets you open in Neovim, Antigravity, System Default, or choose an app
+    { url = "*/", use = [ "edit", "antigravity", "open", "choose" ] },
 
-    # Media (Video / Audio): Enter plays in MPV; Shift+O gives system default, Thunar, or choose app
-    { mime = "video/*", use = [ "play", "open", "thunar", "choose" ] },
-    { mime = "audio/*", use = [ "play", "open", "thunar", "choose" ] },
-    { url = "*.{mp4,mkv,avi,mov,flv,webm,mp3,wav,flac,opus,ogg,m4a}", use = [ "play", "open", "thunar", "choose" ] },
+    # Media (Video / Audio): Enter plays in MPV; Shift+O gives system default or choose app
+    { mime = "video/*", use = [ "play", "open", "choose" ] },
+    { mime = "audio/*", use = [ "play", "open", "choose" ] },
+    { url = "*.{mp4,mkv,avi,mov,flv,webm,mp3,wav,flac,opus,ogg,m4a}", use = [ "play", "open", "choose" ] },
 
     # Vector Graphics (.svg): Enter previews in imv; Shift+O offers Inkscape, GIMP, Firefox, Neovim, or choose app
-    { mime = "image/svg+xml", use = [ "view", "vector", "gimp", "firefox", "edit", "thunar", "open", "choose" ] },
-    { url = "*.{svg,SVG}", use = [ "view", "vector", "gimp", "firefox", "edit", "thunar", "open", "choose" ] },
+    { mime = "image/svg+xml", use = [ "view", "vector", "gimp", "firefox", "edit", "open", "choose" ] },
+    { url = "*.{svg,SVG}", use = [ "view", "vector", "gimp", "firefox", "edit", "open", "choose" ] },
 
     # Adobe Illustrator (.ai): Enter opens in Inkscape; Shift+O offers Evince, Krita, GIMP, or choose app
     { mime = "application/{illustrator,vnd.adobe.illustrator}", use = [ "vector", "pdf", "krita", "gimp", "open", "choose" ] },
     { url = "*.{ai,AI}", use = [ "vector", "pdf", "krita", "gimp", "open", "choose" ] },
 
     # Raster Images: Enter views in imv; Shift+O offers Loupe, GIMP, Krita, Inkscape, Firefox, or choose app
-    { mime = "image/*", use = [ "view", "loupe", "gimp", "krita", "vector", "firefox", "open", "thunar", "choose" ] },
-    { url = "*.{png,jpg,jpeg,webp,gif,bmp,avif}", use = [ "view", "loupe", "gimp", "krita", "vector", "firefox", "open", "thunar", "choose" ] },
+    { mime = "image/*", use = [ "view", "loupe", "gimp", "krita", "vector", "firefox", "open", "choose" ] },
+    { url = "*.{png,jpg,jpeg,webp,gif,bmp,avif}", use = [ "view", "loupe", "gimp", "krita", "vector", "firefox", "open", "choose" ] },
 
     # Documents & PDFs: Enter opens in Evince; Shift+O offers Firefox, Inkscape, GIMP, LibreOffice, or choose app
-    { mime = "application/pdf", use = [ "pdf", "firefox", "vector", "gimp", "office", "open", "thunar", "choose" ] },
-    { url = "*.{pdf,PDF}", use = [ "pdf", "firefox", "vector", "gimp", "office", "open", "thunar", "choose" ] },
+    { mime = "application/pdf", use = [ "pdf", "firefox", "vector", "gimp", "office", "open", "choose" ] },
+    { url = "*.{pdf,PDF}", use = [ "pdf", "firefox", "vector", "gimp", "office", "open", "choose" ] },
 
-    # Office Documents: Enter opens in LibreOffice; Shift+O offers System Default, Thunar, or choose app
-    { mime = "application/{vnd.openxmlformats-officedocument.*,vnd.oasis.opendocument.*,msword,vnd.ms-*,rtf}", use = [ "office", "open", "thunar", "choose" ] },
-    { mime = "text/rtf", use = [ "office", "open", "thunar", "choose" ] },
-    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", use = [ "office", "open", "thunar", "choose" ] },
+    # Office Documents: Enter opens in LibreOffice; Shift+O offers System Default or choose app
+    { mime = "application/{vnd.openxmlformats-officedocument.*,vnd.oasis.opendocument.*,msword,vnd.ms-*,rtf}", use = [ "office", "open", "choose" ] },
+    { mime = "text/rtf", use = [ "office", "open", "choose" ] },
+    { url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf,DOC,DOCX,XLS,XLSX,PPT,PPTX,ODT,ODS,ODP,RTF}", use = [ "office", "open", "choose" ] },
 
-    # Code, configs, scripts: Enter opens in Neovim; Shift+O offers Antigravity, Firefox, Thunar, or choose app
-    { mime = "text/*", use = [ "edit", "antigravity", "firefox", "open", "thunar", "choose" ] },
-    { url = "*.{json,toml,yaml,yml,conf,cfg,ini,sh,rs,py,lua,md,html,css,js,ts}", use = [ "edit", "antigravity", "firefox", "open", "thunar", "choose" ] },
-    { mime = "application/{json,x-yaml,toml}", use = [ "edit", "antigravity", "open", "thunar", "choose" ] },
-    { mime = "*/javascript", use = [ "edit", "antigravity", "open", "thunar", "choose" ] },
-    { mime = "*/x-shellscript", use = [ "edit", "antigravity", "open", "thunar", "choose" ] },
+    # Code, configs, scripts: Enter opens in Neovim; Shift+O offers Antigravity, Firefox, or choose app
+    { mime = "text/*", use = [ "edit", "antigravity", "firefox", "open", "choose" ] },
+    { url = "*.{json,toml,yaml,yml,conf,cfg,ini,sh,rs,py,lua,md,html,css,js,ts}", use = [ "edit", "antigravity", "firefox", "open", "choose" ] },
+    { mime = "application/{json,x-yaml,toml}", use = [ "edit", "antigravity", "open", "choose" ] },
+    { mime = "*/javascript", use = [ "edit", "antigravity", "open", "choose" ] },
+    { mime = "*/x-shellscript", use = [ "edit", "antigravity", "open", "choose" ] },
 
-    # Universal fallback for unhandled / binary files: System Default, Neovim, Thunar, or choose any app
-    { url = "*", use = [ "open", "edit", "thunar", "choose" ] },
+    # Universal fallback for unhandled / binary files: System Default, Neovim, or choose any app
+    { url = "*", use = [ "open", "edit", "choose" ] },
 ]
 
 [plugin]

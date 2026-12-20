@@ -280,14 +280,8 @@ fn main() -> anyhow::Result<()> {
         }
         "fm" | "files" | "filemanager" => {
             let target = args.get(2).map(std::path::PathBuf::from);
-            tracing::info!("Starting GUI File Manager (Thunar) (target: {:?})...", target);
-            let mut cmd = std::process::Command::new("thunar");
-            if let Some(t) = target {
-                cmd.arg(t);
-            }
-            if let Err(e) = cmd.spawn() {
-                tracing::error!("Failed to launch Thunar: {:?}", e);
-            }
+            tracing::info!("Starting GUI File Manager (target: {:?})...", target);
+            launch_file_manager(target.as_deref());
         }
         "power" => {
             if try_ipc_toggle("power") {
@@ -2027,6 +2021,49 @@ fn handle_ai_command(args: &[String]) -> anyhow::Result<()> {
         }
     }
     Ok(())
+}
+
+fn launch_file_manager(target: Option<&Path>) {
+    let home = env::var_os("HOME").map(std::path::PathBuf::from);
+    if target.is_none()
+        && let Some(ref h) = home
+    {
+        let helper = h.join(".config/hypr/scripts/ui/open_filemanager.sh");
+        if helper.exists() && std::process::Command::new("bash").arg(&helper).arg("gui").spawn().is_ok() {
+            return;
+        }
+    }
+
+    let cargo_flea = home.as_ref().map(|h| h.join(".cargo/bin/flea"));
+    let candidates: Vec<&std::ffi::OsStr> = std::iter::once(std::ffi::OsStr::new("flea"))
+        .chain(cargo_flea.iter().map(|p| p.as_os_str()))
+        .collect();
+    for bin in candidates {
+        let mut cmd = std::process::Command::new(bin);
+        cmd.arg("--gui");
+        if let Some(t) = target {
+            cmd.arg(t);
+        }
+        if cmd.spawn().is_ok() {
+            return;
+        }
+    }
+
+    let open_target = target
+        .map(Path::to_path_buf)
+        .or(home)
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    if std::process::Command::new("xdg-open").arg(&open_target).spawn().is_ok() {
+        return;
+    }
+
+    let mut fallback = std::process::Command::new("thunar");
+    if let Some(t) = target {
+        fallback.arg(t);
+    }
+    if let Err(e) = fallback.spawn() {
+        tracing::error!("Failed to launch any file manager: {:?}", e);
+    }
 }
 
 fn print_help() {
