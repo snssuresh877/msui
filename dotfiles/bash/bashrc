@@ -8,6 +8,7 @@
 [[ $- != *i* ]] && return
 
 # Optional ble.sh (Fish-like ghost autosuggestions & syntax highlighting)
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}" 2>/dev/null || true
 if [[ -f /usr/share/blesh/ble.sh ]]; then
   # shellcheck disable=SC1091
   source /usr/share/blesh/ble.sh --noattach
@@ -88,7 +89,16 @@ if command -v fd >/dev/null 2>&1; then
 fi
 
 if command -v fzf >/dev/null 2>&1; then
-  eval "$(fzf --bash 2>/dev/null)" || true
+  if [[ ${BLE_VERSION-} ]]; then
+    ble-import -d integration/fzf-completion
+    ble-import -d integration/fzf-key-bindings
+  else
+    eval "$(fzf --bash 2>/dev/null)" || true
+  fi
+fi
+
+if [[ ${BLE_VERSION-} ]] && command -v zoxide >/dev/null 2>&1; then
+  ble-import -d integration/zoxide
 fi
 
 if [[ -f "$HOME/.config/broot/launcher/bash/br" ]]; then
@@ -171,4 +181,7 @@ alias travel='sudo tlp setcharge 0 0 BAT1'
 alias desk='sudo tlp setcharge 0 1 BAT1'
 
 # Attach ble.sh after prompt and keybindings are initialized
-[[ ${BLE_VERSION-} ]] && ble-attach
+if [[ ${BLE_VERSION-} ]]; then
+  ble-face -s auto_complete 'fg=#6e738d' 2>/dev/null || true
+  ble-attach
+fi
