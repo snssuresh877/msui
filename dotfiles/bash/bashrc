@@ -7,6 +7,15 @@
 # Exit if non-interactive
 [[ $- != *i* ]] && return
 
+# Optional ble.sh (Fish-like ghost autosuggestions & syntax highlighting)
+if [[ -f /usr/share/blesh/ble.sh ]]; then
+  # shellcheck disable=SC1091
+  source /usr/share/blesh/ble.sh --noattach
+elif [[ -f "$HOME/.local/share/blesh/ble.sh" ]]; then
+  # shellcheck disable=SC1091
+  source "$HOME/.local/share/blesh/ble.sh" --noattach
+fi
+
 # =========================================================
 # ENVIRONMENT & DEFAULT TOOLS
 # =========================================================
@@ -54,6 +63,14 @@ shopt -s histappend cmdhist checkwinsize autocd
 
 PROMPT_COMMAND='history -a'
 
+# Prefix history search with Up/Down arrows & Fish-like Tab completion
+bind '"\e[A": history-search-backward' 2>/dev/null || true
+bind '"\e[B": history-search-forward' 2>/dev/null || true
+bind 'set completion-ignore-case on' 2>/dev/null || true
+bind 'set show-all-if-ambiguous on' 2>/dev/null || true
+bind 'set colored-stats on' 2>/dev/null || true
+bind 'set mark-symlinked-directories on' 2>/dev/null || true
+
 # =========================================================
 # PROMPT & NAVIGATION TOOLS
 # =========================================================
@@ -68,6 +85,10 @@ fi
 if command -v fd >/dev/null 2>&1; then
   export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  eval "$(fzf --bash 2>/dev/null)" || true
 fi
 
 if [[ -f "$HOME/.config/broot/launcher/bash/br" ]]; then
@@ -148,3 +169,6 @@ alias mv='mv -i'
 # Lenovo battery conservation modes
 alias travel='sudo tlp setcharge 0 0 BAT1'
 alias desk='sudo tlp setcharge 0 1 BAT1'
+
+# Attach ble.sh after prompt and keybindings are initialized
+[[ ${BLE_VERSION-} ]] && ble-attach
