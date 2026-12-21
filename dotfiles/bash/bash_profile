@@ -1,0 +1,12 @@
+# ~/.bash_profile
+
+# Load interactive shell settings
+[[ -f "$HOME/.bashrc" ]] && . "$HOME/.bashrc"
+
+# Ensure user binaries are available even in non-interactive login sessions
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+
+# Auto-start Hyprland on TTY1 local login only
+if [[ -z "${SSH_CONNECTION:-}" && -z "${WAYLAND_DISPLAY:-}" && -z "${DISPLAY:-}" && "$(tty 2>/dev/null || true)" == "/dev/tty1" ]]; then
+  exec start-hyprland
+fi

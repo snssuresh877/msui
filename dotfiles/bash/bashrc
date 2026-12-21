@@ -1,0 +1,150 @@
+# ~/.bashrc
+# =========================================================
+# msUI + Hyprland Default Bash Configuration
+# Fast • Portable • Wayland Native • Universal PATHs
+# =========================================================
+
+# Exit if non-interactive
+[[ $- != *i* ]] && return
+
+# =========================================================
+# ENVIRONMENT & DEFAULT TOOLS
+# =========================================================
+export EDITOR=nvim
+export VISUAL=nvim
+export LESS='-R -F -X'
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share}"
+
+path_prepend_dir() {
+  local dir="$1"
+  [[ -d "$dir" ]] || return 0
+  case ":$PATH:" in
+    *":$dir:"*) ;;
+    *) PATH="$dir:$PATH" ;;
+  esac
+}
+
+path_prepend_dir "/usr/lib/rustup/bin"
+path_prepend_dir "/var/lib/flatpak/exports/bin"
+path_prepend_dir "$HOME/.local/share/flatpak/exports/bin"
+path_prepend_dir "$HOME/.local/share/nvim/mason/bin"
+path_prepend_dir "$HOME/.cargo/bin"
+path_prepend_dir "$HOME/.local/bin"
+
+if [[ -d /opt/android-sdk ]]; then
+  export ANDROID_HOME=/opt/android-sdk
+  export ANDROID_SDK_ROOT=/opt/android-sdk
+  path_prepend_dir "/opt/android-sdk/platform-tools"
+  path_prepend_dir "/opt/android-sdk/cmdline-tools/latest/bin"
+fi
+
+path_prepend_dir "$HOME/go/bin"
+path_prepend_dir "$HOME/.npm-global/bin"
+export PATH
+unset -f path_prepend_dir
+
+# =========================================================
+# HISTORY & SHELL OPTIONS
+# =========================================================
+HISTSIZE=10000
+HISTFILESIZE=20000
+HISTCONTROL=ignoreboth:erasedups
+HISTIGNORE="ls:ll:la:pwd:clear:exit:history"
+shopt -s histappend cmdhist checkwinsize autocd
+
+PROMPT_COMMAND='history -a'
+
+# =========================================================
+# PROMPT & NAVIGATION TOOLS
+# =========================================================
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init bash)"
+fi
+
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init bash)"
+fi
+
+if command -v fd >/dev/null 2>&1; then
+  export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+
+if [[ -f "$HOME/.config/broot/launcher/bash/br" ]]; then
+  # shellcheck disable=SC1091
+  source "$HOME/.config/broot/launcher/bash/br"
+fi
+
+# =========================================================
+# FILE LISTING & SEARCH ALIASES
+# =========================================================
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza -lah --icons --group-directories-first'
+  alias la='eza -A --icons'
+  alias tree='eza --tree --icons'
+else
+  alias ls='ls --color=auto -hF'
+  alias ll='ls -lah'
+  alias la='ls -A'
+fi
+
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias home='cd ~'
+alias dl='cd ~/Downloads'
+alias docs='cd ~/Documents'
+alias proj='cd ~/Projects'
+alias cfg='cd ~/.config'
+
+alias ff='fd --type f | fzf'
+alias fs='rg'
+alias frp="rg --column --line-number --no-heading --color=always --smart-case -- . | fzf --ansi --delimiter : --preview 'bat --style=numbers --color=always --highlight-line {2} {1}'"
+
+# =========================================================
+# GIT & SYSTEM SHORTCUTS
+# =========================================================
+alias gs='git status'
+alias ga='git add .'
+alias gc='git commit -m'
+alias gacp='git add . && git commit -m'
+alias gp='git push'
+alias gl='git pull'
+alias glog='git log --oneline --graph --decorate'
+
+alias update='sudo pacman -Syu && flatpak update -y'
+alias cleanup='$HOME/.config/hypr/scripts/system/clean.sh'
+alias clean-cache='sudo paccache -rk2'
+alias backup='sudo timeshift --create --comments "manual backup" --tags D'
+
+alias cpu='htop'
+alias mem='free -h'
+alias disk='df -h'
+alias temp='sensors'
+alias batt='upower -i "$(upower -e | grep BAT | head -n1)"'
+alias tlpstat='tlp-stat -s'
+alias battery='sudo tlp-stat -b'
+
+# Hyprland & Apps
+alias hypr-reload='hyprctl reload'
+alias hypr-exit='hyprctl dispatch exit'
+alias wechat='flatpak run com.tencent.WeChat'
+alias sp='flatpak run com.super_productivity.SuperProductivity'
+alias calc='python3 -q'
+
+# Quick configuration edits
+alias bashrc='$EDITOR ~/.bashrc'
+alias hyprconf='$EDITOR ~/.config/hypr/hyprland.lua'
+alias footconf='$EDITOR ~/.config/foot/foot.ini'
+alias kittyconf='$EDITOR ~/.config/kitty/kitty.conf'
+alias reload='exec bash'
+
+# Safety
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+
+# Lenovo battery conservation modes
+alias travel='sudo tlp setcharge 0 0 BAT1'
+alias desk='sudo tlp setcharge 0 1 BAT1'

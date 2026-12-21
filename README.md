@@ -393,11 +393,7 @@ cd ~/Projects/msui
 
 *(Without AUR/post-install helpers: run `./install.sh --symlink`. Verify anytime with `msui doctor` or `./install.sh --check`.)*
 
-If Fish isn't already your login shell, set it so TTY1 auto-launches `start-hyprland`:
-
-```bash
-chsh -s /usr/bin/fish
-```
+**Bash** is the default shell out of the box — `~/.bash_profile` automatically launches `start-hyprland` on TTY1. *(Optional Fish configs are also included in `dotfiles/fish/` if you prefer `chsh -s /usr/bin/fish`.)*
 
 And on an existing machine, to enable `.svg` previews and Yazi as the system Open/Save dialog:
 
@@ -406,10 +402,10 @@ yay -S --needed resvg xdg-desktop-portal-termfilechooser && systemctl --user res
 ```
 
 The installer automatically:
-1. Installs minimal Arch packages from `packages/pkglist-minimal.txt` (Hyprland, Wayland, PipeWire, BlueZ, NetworkManager, TLP, Yazi + LibreOffice/Poppler/Ghostscript/ImageMagick previews, Neovim, Fish, Nerd Fonts, Mesa/Vulkan).
+1. Installs minimal Arch packages from `packages/pkglist-minimal.txt` (Hyprland, Wayland, PipeWire, BlueZ, NetworkManager, TLP, Yazi + LibreOffice/Poppler/Ghostscript/ImageMagick previews, Neovim, Starship, Zoxide, Nerd Fonts, Mesa/Vulkan).
 2. Builds the optimized `msui` release binary and installs it + CLI tools to `~/.local/bin/`.
-3. Adds `~/.local/bin` to your `$PATH` across shells (`.bashrc`, `.bash_profile`, `.profile`, `config.fish`).
-4. Symlinks (`--symlink`) or copies desktop configs (`~/.config/hypr`, `~/.config/msui`, `yazi`, `fish`, `foot`, `kitty`, `gtk-3.0`, `xdg-desktop-portal*`).
+3. Adds `~/.local/bin` to your `$PATH` across shells (`.bashrc`, `.bash_profile`, `.profile`, and optional `config.fish`).
+4. Symlinks (`--symlink`) or copies desktop configs (`~/.bashrc`, `~/.bash_profile`, `~/.config/hypr`, `~/.config/msui`, `yazi`, `foot`, `kitty`, `gtk-3.0`, `xdg-desktop-portal*`, plus optional `fish`/`Thunar`).
 5. Enables core services (`NetworkManager`, `bluetooth`, `tlp`, `ufw`, user `aria2.service`) and installs Lenovo conservation udev rules when detected.
 6. Generates application launcher desktop entries and syncs wallpapers.
 

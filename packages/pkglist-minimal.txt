@@ -52,7 +52,7 @@ pacman-contrib
 # Terminal, Shell, File Manager & CLI tools
 kitty
 foot
-fish
+# fish (optional; configs preserved in dotfiles/fish/ — Bash is default)
 neovim
 yazi
 fzf

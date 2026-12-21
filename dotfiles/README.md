@@ -7,8 +7,9 @@ This directory contains configuration files for the **msUI** desktop environment
 | Directory | Target Location | Description |
 |-----------|-----------------|-------------|
 | `aria2/` | `~/.config/aria2/` | Aria2 download accelerator configuration |
+| `bash/` | `~/.bashrc`, `~/.bash_profile` | Default Bash shell environment, aliases, Starship/Zoxide, and TTY1 Hyprland auto-start |
 | `btop/` | `~/.config/btop/` | Btop system monitor theme and settings |
-| `fish/` | `~/.config/fish/` | Fish shell functions, completions, and configuration |
+| `fish/` | `~/.config/fish/` | Optional Fish shell functions, completions, and configuration |
 | `flux/` | `~/.config/flux/` | Flux-FM modern GTK4/Rust file manager configuration and menus |
 | `foot/` | `~/.config/foot/` | Foot terminal emulator configuration |
 | `ghostty/` | `~/.config/ghostty/` | Ghostty terminal configuration and themes |

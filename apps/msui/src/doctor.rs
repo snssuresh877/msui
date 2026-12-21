@@ -141,19 +141,20 @@ pub fn run_doctor() -> i32 {
     // 3. Configs & User Directories
     println!("\n\x1b[1m3. Dotfiles & User Directories\x1b[0m");
     let config_root = home.join(".config");
-    for rel in [
-        "hypr/hyprland.lua",
-        "msui/msui.toml",
-        "yazi/yazi.toml",
-        "fish/config.fish",
-        "gtk-3.0/bookmarks",
+    for (label, full, critical) in [
+        ("hypr/hyprland.lua", config_root.join("hypr/hyprland.lua"), true),
+        ("msui/msui.toml", config_root.join("msui/msui.toml"), true),
+        ("yazi/yazi.toml", config_root.join("yazi/yazi.toml"), true),
+        (".bashrc", home.join(".bashrc"), true),
+        (".bash_profile", home.join(".bash_profile"), false),
+        ("gtk-3.0/bookmarks", config_root.join("gtk-3.0/bookmarks"), true),
     ] {
-        let full = config_root.join(rel);
         let detail = format_path_mode(&full);
         if full.exists() {
-            summary.record(CheckStatus::Ok, rel, &detail);
+            summary.record(CheckStatus::Ok, label, &detail);
         } else {
-            summary.record(CheckStatus::Fail, rel, &detail);
+            let st = if critical { CheckStatus::Fail } else { CheckStatus::Warn };
+            summary.record(st, label, &detail);
         }
     }
     for dir_name in ["Downloads", "Pictures", "Documents"] {
@@ -176,7 +177,7 @@ pub fn run_doctor() -> i32 {
         ("hyprpicker", false),
         ("foot", true),
         ("kitty", false),
-        ("fish", false),
+        ("bash", true),
         ("nvim", true),
         ("yazi", true),
         ("fzf", true),

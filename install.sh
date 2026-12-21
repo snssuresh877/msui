@@ -285,6 +285,35 @@ deploy_dotfiles() {
     rm -f "$HOME/.config/fish/fish_variables"
   fi
 
+  # Deploy default Bash profile & rc (~/.bash_profile, ~/.bashrc)
+  if [[ -f "$DOTFILES_DIR/bash/bashrc" ]]; then
+    if [[ "$use_symlink" == "true" ]]; then
+      if [[ ! -L "$HOME/.bashrc" || "$(readlink -f "$HOME/.bashrc")" != "$(readlink -f "$DOTFILES_DIR/bash/bashrc")" ]]; then
+        backup_existing_target "$HOME/.bashrc" "bashrc"
+        ln -sfn "$DOTFILES_DIR/bash/bashrc" "$HOME/.bashrc"
+        info "Symlinked ~/.bashrc -> $DOTFILES_DIR/bash/bashrc"
+      fi
+    else
+      backup_existing_target "$HOME/.bashrc" "bashrc"
+      cp -f "$DOTFILES_DIR/bash/bashrc" "$HOME/.bashrc"
+      info "Installed ~/.bashrc"
+    fi
+  fi
+
+  if [[ -f "$DOTFILES_DIR/bash/bash_profile" ]]; then
+    if [[ "$use_symlink" == "true" ]]; then
+      if [[ ! -L "$HOME/.bash_profile" || "$(readlink -f "$HOME/.bash_profile")" != "$(readlink -f "$DOTFILES_DIR/bash/bash_profile")" ]]; then
+        backup_existing_target "$HOME/.bash_profile" "bash_profile"
+        ln -sfn "$DOTFILES_DIR/bash/bash_profile" "$HOME/.bash_profile"
+        info "Symlinked ~/.bash_profile -> $DOTFILES_DIR/bash/bash_profile"
+      fi
+    else
+      backup_existing_target "$HOME/.bash_profile" "bash_profile"
+      cp -f "$DOTFILES_DIR/bash/bash_profile" "$HOME/.bash_profile"
+      info "Installed ~/.bash_profile"
+    fi
+  fi
+
   # Adapt GTK bookmarks to the current user's $HOME
   if [[ -f "$HOME/.config/gtk-3.0/bookmarks" ]]; then
     sed -i "s|/home/m|$HOME|g" "$HOME/.config/gtk-3.0/bookmarks"
@@ -446,12 +475,7 @@ install_aur_packages() {
 run_post_install() {
   info "Running post-install helpers..."
 
-  if command -v fish >/dev/null 2>&1 && [[ "${SHELL:-}" != *"fish" ]]; then
-    local fish_bin
-    fish_bin="$(command -v fish)"
-    info "Setting Fish ($fish_bin) as default login shell..."
-    chsh -s "$fish_bin" || warn "Could not change login shell automatically; run: chsh -s $fish_bin"
-  fi
+  info "Keeping Bash as default login shell (optional Fish config preserved in ~/.config/fish)."
 
   if command -v firefox-optimize >/dev/null 2>&1; then
     info "Applying Firefox hardware optimization & extensions..."
@@ -673,7 +697,7 @@ main() {
   echo
   info "Post-installation steps:"
   echo "  1. Verify system health:    msui doctor"
-  echo "  2. Set Fish as login shell: chsh -s /usr/bin/fish  (auto-starts Hyprland on TTY1)"
+  echo "  2. Default shell (Bash):    ~/.bash_profile auto-starts Hyprland on TTY1 (optional Fish: chsh -s /usr/bin/fish)"
   echo "  3. Start desktop session:   start-hyprland (TTY) or hyprctl reload"
   echo "  4. Optional AUR + apps:     ./install.sh --aur --post-install"
   echo "  5. Firewall & Security:     firewall-manual (or run 'firewall-setup' to re-apply)"

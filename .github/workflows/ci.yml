@@ -33,6 +33,8 @@ jobs:
       - name: Validate shell scripts
         run: |
           bash -n install.sh
+          bash -n dotfiles/bash/bashrc
+          bash -n dotfiles/bash/bash_profile
           bash -n dotfiles/yazi/scripts/batch_media.sh
           bash -n dotfiles/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh
           bash -n dotfiles/ufw/setup-firewall.sh
@@ -46,6 +48,7 @@ jobs:
               "config/msui.toml",
               "dotfiles/msui/msui.toml",
               "dotfiles/yazi/yazi.toml",
+              "dotfiles/yazi/theme.toml",
               "dotfiles/yazi/keymap.toml",
           ]:
               with open(p, "rb") as f:
@@ -60,6 +63,8 @@ jobs:
             luac -p "$f"
             echo "Lua OK: $f"
           done
+          luac -p dotfiles/yazi/init.lua
+          echo "Lua OK: dotfiles/yazi/init.lua"
 
       - name: Run locked workspace unit tests
         run: cargo test --locked --workspace
