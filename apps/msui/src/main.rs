@@ -121,7 +121,12 @@ impl ModalManager {
                     let _ = msui_core::emit_notification_closed(id, reason).await;
                 });
             }
-            IpcCommand::Ping | IpcCommand::Osd { .. } | IpcCommand::ReloadConfig | IpcCommand::ClipboardAdd(_) | IpcCommand::Unknown(_) => {}
+            IpcCommand::Ping
+            | IpcCommand::Osd { .. }
+            | IpcCommand::ReloadConfig
+            | IpcCommand::WallpaperRefresh
+            | IpcCommand::ClipboardAdd(_)
+            | IpcCommand::Unknown(_) => {}
         }
     }
 }
@@ -379,11 +384,13 @@ fn main() -> anyhow::Result<()> {
             match sub {
                 Some("cycle" | "next") => {
                     if let Some(next) = WallpaperManager::cycle() {
+                        let _ = IpcClient::send_blocking(&IpcCommand::WallpaperRefresh);
                         println!("Wallpaper switched to: {}", next.display());
                     }
                 }
                 Some("random") => {
                     if let Some(rand) = WallpaperManager::random() {
+                        let _ = IpcClient::send_blocking(&IpcCommand::WallpaperRefresh);
                         println!("Random wallpaper set: {}", rand.display());
                     }
                 }
@@ -391,6 +398,7 @@ fn main() -> anyhow::Result<()> {
                     if let Some(path_str) = args.get(3) {
                         let path = Path::new(path_str);
                         if WallpaperManager::set(path) {
+                            let _ = IpcClient::send_blocking(&IpcCommand::WallpaperRefresh);
                             println!("Wallpaper set to: {}", path.display());
                         } else {
                             eprintln!("File does not exist: {}", path.display());

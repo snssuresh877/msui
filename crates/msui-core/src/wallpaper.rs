@@ -144,9 +144,23 @@ impl WallpaperManager {
             .map(|d| d.subsec_nanos() as usize)
             .unwrap_or(0);
 
-        let rand_idx = nanos % all.len();
+        let mut rand_idx = nanos % all.len();
+        if all.len() > 1
+            && let Some(current) = Self::get_current()
+            && all[rand_idx].path == current
+        {
+            rand_idx = (rand_idx + 1) % all.len();
+        }
         let picked = &all[rand_idx];
         Self::set(&picked.path);
         Some(picked.path.clone())
+    }
+
+    /// Decode a wallpaper into RGBA8 pixels off the UI thread to prevent render hitches.
+    pub fn decode_rgba(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
+        let reader = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
+        let rgba = reader.decode().ok()?.into_rgba8();
+        let (w, h) = rgba.dimensions();
+        Some((w, h, rgba.into_raw()))
     }
 }

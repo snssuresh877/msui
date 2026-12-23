@@ -42,9 +42,20 @@ fi
 echo "▶ Cleaning yay cache..."
 rm -rf ~/.cache/yay/*
 
-# 4. User cache
-echo "▶ Cleaning user cache..."
-rm -rf ~/.cache/*
+# 4. User cache (preserve msui wallpaper/theme/clipboard state, shell & GPU shader caches)
+echo "▶ Cleaning user cache (preserving desktop state)..."
+if [ -d "$HOME/.cache" ]; then
+  find "$HOME/.cache" -mindepth 1 -maxdepth 1 \
+    ! -name 'msui' \
+    ! -name 'blesh' \
+    ! -name 'starship' \
+    ! -name 'yazi' \
+    ! -name 'fontconfig' \
+    ! -name 'mesa_shader_cache*' \
+    ! -name 'radv_builtin_shaders*' \
+    ! -name 'nvim' \
+    -exec rm -rf {} + 2>/dev/null || true
+fi
 
 # 5. Thumbnail cache
 echo "▶ Cleaning thumbnails..."

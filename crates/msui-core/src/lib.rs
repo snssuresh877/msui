@@ -332,6 +332,10 @@ mod tests {
         let cmd = IpcCommand::parse("ping");
         assert_eq!(cmd, IpcCommand::Ping);
 
+        let cmd = IpcCommand::parse("wallpaper refresh");
+        assert_eq!(cmd, IpcCommand::WallpaperRefresh);
+        assert_eq!(cmd.to_wire(), "wallpaper refresh");
+
         let text = "Hello\nWorld from Wayland! 🦀";
         let clip_cmd = IpcCommand::ClipboardAdd(text.to_string());
         let wire = clip_cmd.to_wire();

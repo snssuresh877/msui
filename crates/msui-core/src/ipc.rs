@@ -35,6 +35,7 @@ pub enum IpcCommand {
     DndToggle,
     DndSet(bool),
     WallpaperCycle,
+    WallpaperRefresh,
     NotificationAction { id: u32, action: String },
     NotificationClose { id: u32, reason: u32 },
     Osd { kind: String, action: String },
@@ -77,6 +78,7 @@ impl IpcCommand {
             ["dnd", "on"] | ["dnd", "enable"] => IpcCommand::DndSet(true),
             ["dnd", "off"] | ["dnd", "disable"] => IpcCommand::DndSet(false),
             ["wallpaper", "cycle"] => IpcCommand::WallpaperCycle,
+            ["wallpaper", "refresh"] => IpcCommand::WallpaperRefresh,
             ["reload"] | ["config", "reload"] => IpcCommand::ReloadConfig,
             ["osd", kind, action] => IpcCommand::Osd {
                 kind: kind.to_string(),
@@ -124,6 +126,7 @@ impl IpcCommand {
             IpcCommand::DndSet(true) => "dnd on".to_string(),
             IpcCommand::DndSet(false) => "dnd off".to_string(),
             IpcCommand::WallpaperCycle => "wallpaper cycle".to_string(),
+            IpcCommand::WallpaperRefresh => "wallpaper refresh".to_string(),
             IpcCommand::ReloadConfig => "reload".to_string(),
             IpcCommand::Osd { kind, action } => format!("osd {} {}", kind, action),
             IpcCommand::NotificationAction { id, action } => {

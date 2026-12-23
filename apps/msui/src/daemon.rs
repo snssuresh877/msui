@@ -1050,7 +1050,17 @@ impl UnifiedShell {
                         inst.update(m).map(|x| DaemonMessage::Modal(ModalMessage::Theme(x)))
                     }
                     (ModalMessage::Wallpaper(m), Some(ActiveModal::Wallpaper(inst))) => {
-                        inst.update(m).map(|x| DaemonMessage::Modal(ModalMessage::Wallpaper(x)))
+                        let applied = matches!(
+                            m,
+                            msui_launcher::WallpaperMenuMessage::ApplyWallpaper(_)
+                                | msui_launcher::WallpaperMenuMessage::RandomWallpaper
+                        );
+                        let modal_cmd = inst.update(m).map(|x| DaemonMessage::Modal(ModalMessage::Wallpaper(x)));
+                        if applied {
+                            let wall_cmd = self.wallpaper.update(WallpaperMessage::CheckFile).map(DaemonMessage::Wallpaper);
+                            return Task::batch([modal_cmd, wall_cmd]);
+                        }
+                        modal_cmd
                     }
                     (ModalMessage::Battery(m), Some(ActiveModal::Battery(inst))) => {
                         match &m {
@@ -1348,12 +1358,10 @@ impl UnifiedShell {
                     }
                     IpcCommand::WallpaperCycle => {
                         WallpaperManager::cycle();
-                        let task = self.wallpaper.update(WallpaperMessage::CheckFile).map(DaemonMessage::Wallpaper);
-                        #[cfg(target_os = "linux")]
-                        unsafe {
-                            libc::malloc_trim(0);
-                        }
-                        task
+                        self.wallpaper.update(WallpaperMessage::CheckFile).map(DaemonMessage::Wallpaper)
+                    }
+                    IpcCommand::WallpaperRefresh => {
+                        self.wallpaper.update(WallpaperMessage::CheckFile).map(DaemonMessage::Wallpaper)
                     }
                     IpcCommand::DndToggle => {
                         msui_core::DndManager::toggle_dnd();
